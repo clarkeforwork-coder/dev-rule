@@ -11,7 +11,7 @@ val devRuleRoot = providers.gradleProperty("devRuleRoot").getOrElse("vendor/dev-
 apply(from = "$devRuleRoot/tools/java/ci/gradle/rules.gradle.kts")
 ```
 
-`run.sh` 只執行一次 `mvn -Pdev-rule-baseline clean verify` 或 `./gradlew -PdevRuleCompilerReplacement=on -PdevRuleBaseline clean check`，接著以 Java XML parser 驗證首次建置的 `RulesTemplateTest` JUnit XML，須 `tests > 0` 且 `skipped < tests`。Maven 讀 `target/surefire-reports/TEST-*RulesTemplateTest.xml`；Gradle 讀 `build/test-results/*/TEST-*RulesTemplateTest.xml`。缺少報告、零測試或全部略過均失敗，不再用第二次建置補跑。JUnit 5 專案需提供可實際執行架構測試的 engine／測試版本。
+`run.sh` 只執行一次 `mvn -Pdev-rule-baseline clean verify` 或 `./gradlew -PdevRuleCompilerReplacement=on -PdevRuleBaseline=on clean check`，接著以 Java XML parser 驗證首次建置的 `RulesTemplateTest` JUnit XML，須 `tests > 0` 且 `skipped < tests`。Maven 讀 `target/surefire-reports/TEST-*RulesTemplateTest.xml`；Gradle 讀 `build/test-results/*/TEST-*RulesTemplateTest.xml`。缺少報告、零測試或全部略過均失敗，不再用第二次建置補跑。JUnit 5 專案需提供可實際執行架構測試的 engine／測試版本。
 
 Maven 一律使用 workflow 安裝的 3.9.9，不使用專案 `mvnw`；版本與 SHA-256 由 `build/tool-artifacts.lock` 供共用 `install-maven.sh` 讀取。Maven runner 加上 -C（strict checksums），僅校驗下載完整性、防傳輸損毀，並非固定外掛雜湊。Gradle 使用消費端 `./gradlew`，專案須提交 wrapper 並自行啟用 `gradle/verification-metadata.xml`。setup-java 依建置工具快取依賴，另快取 `~/.cache/dev-rule` 的已校驗下載 JAR；Java helper class 僅放專案 target／build 下的 dev-rule-tools，不跨專案共用。
 
@@ -24,3 +24,5 @@ Maven 一律使用 workflow 安裝的 3.9.9，不使用專案 `mvnw`；版本與
 本庫測試可透過 `MVN_BIN`、`GRADLE_BIN` 指定工具，未指定則查 PATH；額外 JDK 8 基準情境由 `JAVA8_HOME` 提供，缺少工具會逐項列為 SKIP，並在 `run-all.sh` 尾端彙總，不算通過。CI 提供四版 JDK 8／11／17／21、Maven 3.9.9 與 Gradle 8.14.3。
 
 語法驗證以 `ruby -ryaml` 載入 workflow 與 caller，本機端到端使用同一 runner。YAML 可解析不代表 GitHub 平台驗收；`job.workflow_*` 與 checkout／artifact 實際行為仍須遠端執行確認。
+
+請勿對此 reusable workflow 使用 `secrets: inherit`。建置 log 會連同檢查報告上傳為 artifact；消費端建置不得輸出秘密。Gradle 的 `devRuleCompiler` 以 workflow `java-version` 為準，由命令列覆寫專案 `gradle.properties`，執行時會印出提示。

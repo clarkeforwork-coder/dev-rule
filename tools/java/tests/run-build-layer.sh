@@ -179,6 +179,13 @@ expect 0 'SpotBugs 摘要乾淨報告' java -cp "$work/runner" SpotbugsSummary "
 expect 1 'SpotBugs 摘要違規報告' java -cp "$work/runner" SpotbugsSummary "$work/spot-bad.xml" "$work/patterns.properties"
 grep -q '\[JV-VP-021\]' "$work/result" || { echo "FAIL 缺少預期診斷：'\[JV-VP-021\]'"; cat "$work/result"; exit 1; }
 expect 1 'SpotBugs 摘要不完整報告拒絕' java -cp "$work/runner" SpotbugsSummary "$work/spot-incomplete.xml" "$work/patterns.properties"
+grep -q '分析不完整' "$work/result" || { cat "$work/result"; exit 1; }
+printf '<BugCollection><BugInstance type="UNKNOWN"/></BugCollection>\n' > "$work/spot-unknown.xml"
+expect 1 'SpotBugs 未映射 pattern 拒絕' java -cp "$work/runner" SpotbugsSummary "$work/spot-unknown.xml" "$work/patterns.properties"
+grep -q '未映射 SpotBugs pattern: UNKNOWN' "$work/result" || { cat "$work/result"; exit 1; }
+grep -v 'TEST.level' "$work/patterns.properties" > "$work/no-level.properties"
+expect 1 'SpotBugs 缺少 level 拒絕' java -cp "$work/runner" SpotbugsSummary "$work/spot-bad.xml" "$work/no-level.properties"
+grep -q '缺少 SpotBugs 等級：TEST' "$work/result" || { cat "$work/result"; exit 1; }
 printf 'TEST.level=warn\n' >> "$work/patterns.properties"
 expect 0 'SpotBugs warn 不阻擋' java -cp "$work/runner" SpotbugsSummary "$work/spot-bad.xml" "$work/patterns.properties"
 grep -q '\[JV-VP-021\]' "$work/result" || { echo "FAIL 缺少預期診斷：'\[JV-VP-021\]'"; cat "$work/result"; exit 1; }

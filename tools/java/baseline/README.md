@@ -70,7 +70,7 @@ Git hook 以 HEAD／index 的新增行決定範圍，可在提交前快速檢查
 
 合併既有 Maven 片段後，以 `mvn -Pdev-rule-baseline verify` 啟用。profile 只解除 PMD／Checkstyle 原生違規失敗，由排列在報告外掛之後、同在 verify 階段的 exec 外掛執行基準檢查；Maven 沒有「verify 後」的獨立階段。請保留外掛順序，每個模組各自維護根目錄下的 `dev-rule-baseline.tsv`，不要用聚合根的一份局部報告替代子模組。無 Java 原始碼的聚合 POM 不應啟用該執行。
 
-Gradle 使用 `./gradlew -PdevRuleBaseline check`。`devRuleBaselineCheck` 依賴所有 PMD／Checkstyle task，收集各 source set 的 XML；NO-SOURCE 轉成明確空報告，防止讀入上次建置殘留報告。其他跳過狀態與缺少報告會失敗；建置工具仍負責解析與執行錯誤。首次產生報告時可執行 `./gradlew -PdevRuleBaseline checkstyleMain pmdMain checkstyleTest pmdTest`，再將所有非空 source set 的報告傳給 `create`。後續 CLI prune 同樣需完整範圍。
+Gradle 使用 `./gradlew -PdevRuleBaseline=on check`。`devRuleBaselineCheck` 依賴所有 PMD／Checkstyle task，收集各 source set 的 XML；NO-SOURCE 轉成明確空報告，防止讀入上次建置殘留報告。其他跳過狀態與缺少報告會失敗；建置工具仍負責解析與執行錯誤。首次產生報告時可執行 `./gradlew -PdevRuleBaseline=on checkstyleMain pmdMain checkstyleTest pmdTest`，再將所有非空 source set 的報告傳給 `create`。後續 CLI prune 同樣需完整範圍。
 
 `run.sh` 僅依 `DEV_RULE_TOOLS_DIR` 是否設定決定使用專案快取：有設定時必須提供 `JAVA_HOME`，未提供會失敗，不會退回 PATH；以來源 SHA-256＋JDK 版本在該專案建置目錄重用。未設定 `DEV_RULE_TOOLS_DIR` 時，優先使用 `JAVA_HOME`，否則使用 PATH，並以 `mktemp -d` 建立私有目錄重新編譯，結束後移除；請與建置使用同一個 JDK，沒有跨專案 class 快取或外部 JAR 下載。也可直接執行：
 
@@ -97,3 +97,5 @@ MVN_BIN=/path/to/mvn GRADLE_BIN=/path/to/gradle \
 ```
 
 此項需要取得已固定版本的建置外掛與分析器，已由 run-all 在各 JDK 執行；一般基準回歸不連網，整合回歸缺少工具時明確列出 SKIP。
+
+Gradle 片段設定 `rulesMinimumPriority = 2`，只產生 PMD error，報告不包含 PMD warn；Maven 報告會列出 warn。因此基準與診斷內容可能不同，不能直接以兩者的項目數比較。

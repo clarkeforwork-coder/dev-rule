@@ -149,18 +149,86 @@ Dir.mktmpdir('compiler-regressions-') do |work|
     abort 'verify API 版本解析錯誤' unless File.read("#{verify_base}/scan-args").include?("--release #{version}")
   end
   puts 'PASS verify 在 JAVA_TOOL_OPTIONS 下保留正確執行 JDK 版本'
+  # 三條拒絕路徑均確認具名錯誤，避免其他初始化錯誤造成假通過。
+  verify_command = ['sh', "#{verify_base}/ci/verify.sh"]
+  verify_env = {'DEV_RULE_TOOLS_DIR'=>"#{verify_base}/target/dev-rule-tools"}
+  empty = "#{verify_base}/empty"; FileUtils.mkdir_p(empty)
+  [[output_classes, empty, '缺少專案化 RulesTemplateTest.class'],
+   ["#{verify_base}/missing", "#{verify_base}/tests", '缺少 class 目錄'],
+   [empty, "#{verify_base}/tests", '沒有可分析的 class']].each do |main, tests, message|
+    output, status = Open3.capture2e(verify_env, *verify_command, main, tests, "#{verify_base}/cp")
+    abort "verify 拒絕路徑失敗：#{output}" unless status.exitstatus == 2 && output.include?(message)
+    puts "PASS verify 拒絕：#{message} exit=2"
+  end
+  FileUtils.rm_f("#{verify_base}/scan-args")
+  output, status = Open3.capture2e(verify_env, *verify_command, output_classes, "#{verify_base}/tests", "#{verify_base}/cp", '--', output_classes, "#{verify_base}/tests")
+  abort output unless status.success?
+  expected_scans = File.executable?("#{jdk}/bin/jdeprscan") ? 4 : 2
+  abort '重複掃描 class 目錄' unless File.readlines("#{verify_base}/scan-args").size == expected_scans
+  puts "PASS verify 重複目錄去重：#{expected_scans} 次工具呼叫"
   runner_base = File.join(work, 'missing-policy')
-
   FileUtils.mkdir_p(["#{runner_base}/ci/github", "#{runner_base}/javac", "#{runner_base}/errorprone"])
   runner = "#{runner_base}/ci/github/run.sh"
-  FileUtils.cp("#{base}/ci/github/run.sh", runner)
-  %w[javac/lint-jdk17.txt errorprone/flags-jdk17.txt].each do |present|
-    File.write("#{runner_base}/#{present}", '# available')
-    output, status = Open3.capture2e({'JAVA_VERSION'=>'17', 'BUILD_TOOL'=>'maven'}, 'sh', runner, chdir: work)
-    abort "缺少政策未以 2 拒絕：#{output}" unless status.exitstatus == 2
-    File.delete("#{runner_base}/#{present}")
+  %w[run.sh validate-inputs.sh ArchitectureReports.java].each { |name| FileUtils.cp("#{base}/ci/github/#{name}", "#{runner_base}/ci/github/#{name}") }
+  %w[helper-cache.sh HelperCache.java].each { |name| FileUtils.cp("#{base}/ci/#{name}", "#{runner_base}/ci/#{name}") }
+  build_stub = "#{work}/build-stub"
+  File.write(build_stub, "#!/bin/sh\necho BUILD_STUB\nexit 37\n")
+  File.chmod(0755, build_stub)
+  runner_env = {'JAVA_VERSION'=>'17', 'BUILD_TOOL'=>'maven', 'MVN_BIN'=>build_stub}
+  policies = %w[javac/lint-jdk17.txt errorprone/flags-jdk17.txt]
+  policies.each { |name| File.write("#{runner_base}/#{name}", '# available') }
+  policies.each do |missing|
+    File.delete("#{runner_base}/#{missing}")
+    output, status = Open3.capture2e(runner_env, 'sh', runner, chdir: work)
+    summary = File.read("#{work}/java-rules-reports/summary.md")
+    abort "缺少政策未具名以 2 拒絕：#{output}" unless status.exitstatus == 2 && output.include?(missing) && summary.include?(missing) && !output.include?('BUILD_STUB')
+    # 反向驗證：刪除該檢查呼叫後，同一斷言必須不成立。
+    mutated = File.read(runner).lines.reject { |line| line.start_with?('require_policy "') && line.include?(missing.split('/').first + '/') }.join
+    mutant = "#{runner_base}/ci/github/mutant.sh"; File.write(mutant, mutated)
+    mutant_output, mutant_status = Open3.capture2e(runner_env, 'sh', mutant, chdir: work)
+    abort '反向驗證未識別移除政策檢查' if mutant_status.exitstatus == 2 && mutant_output.include?(missing)
+    abort '反向驗證未抵達建置替身' unless mutant_status.exitstatus == 37 && mutant_output.include?('BUILD_STUB')
+    File.write("#{runner_base}/#{missing}", '# available')
+    puts "PASS 缺少 #{missing} exit=2；刪除檢查後 exit=37，原斷言失敗"
   end
-  puts 'PASS workflow runner 任一政策檔缺少時以 2 拒絕'
+  output, status = Open3.capture2e(runner_env, 'sh', runner, chdir: work)
+  abort "政策正例／退出碼保存失敗：#{output}" unless status.exitstatus == 37 && output.include?('BUILD_STUB') && File.read("#{work}/java-rules-reports/summary.md").include?('verify：退出碼 37')
+  puts 'PASS 兩政策存在可抵達建置；tee 保存原命令退出碼 37（後續 architecture 失敗不覆蓋）'
+  File.write("#{work}/gradlew", "#!/bin/sh\nprintf '%s\\n' \"$@\"\nexit 37\n")
+  File.chmod(0755, "#{work}/gradlew")
+  output, status = Open3.capture2e(runner_env.merge('BUILD_TOOL'=>'gradle'), 'sh', runner, chdir: work)
+  abort "Gradle runner 參數／提示錯誤：#{output}" unless status.exitstatus == 37 && output.include?('workflow java-version=17') && output.include?('-PdevRuleCompiler=17') && output.include?('-PdevRuleBaseline=on')
+  puts 'PASS Gradle runner 明確傳入 compiler=17／baseline=on 並提示版本優先序'
+  # 以握手確認命令尚未結束時，stdout 與 log 都已可觀察。
+  release = "#{work}/release-build"
+  File.write(build_stub, "#!/bin/sh\necho STREAM_READY\nwhile [ ! -f '#{release}' ]; do sleep 0.1; done\nexit 37\n")
+  require 'timeout'
+  Open3.popen2e(runner_env, 'sh', runner, chdir: work) do |input, output_stream, process|
+    begin
+      Timeout.timeout(20) do
+        loop { break if output_stream.gets&.include?('STREAM_READY') }
+        loop { break if File.read("#{work}/java-rules-reports/verify.log").include?('STREAM_READY'); sleep 0.01 }
+        abort '串流前命令已結束' unless process.alive?
+        File.write(release, '')
+        output_stream.read
+        abort '串流退出碼遺失' unless process.value.exitstatus == 37
+      end
+    ensure
+      File.write(release, '')
+    end
+  end
+  puts 'PASS tee 在命令結束前即時輸出並保存 log，退出碼仍為 37'
+  # 隔離 run-all 的彙總段，驗證 strict 模式只容許 JDK 8 的 jdeprscan。
+  aggregate = File.read("#{base}/tests/run-all.sh").split('if [ "${DEV_RULE_REQUIRE_ALL:-0}" = 1 ]; then', 2).last
+  aggregate = 'if [ "${DEV_RULE_REQUIRE_ALL:-0}" = 1 ]; then' + aggregate
+  [[1, '17', 'SKIP Maven 缺少工具', 1], [0, '17', 'SKIP Maven 缺少工具', 0],
+   [1, '1.8.0', 'SKIP jdeprscan：JDK 8 無此工具', 0],
+   [1, '17', 'SKIP jdeprscan：JDK 8 無此工具', 1]].each do |strict, jdk_version, skip, expected|
+    File.write("#{work}/stages.txt", skip + "\n")
+    output, status = Open3.capture2e({'DEV_RULE_REQUIRE_ALL'=>strict.to_s, 'work'=>work, 'version'=>"java version \"#{jdk_version}\""}, 'bash', '-c', "result=0\n" + aggregate)
+    abort "strict SKIP 政策錯誤：#{output}" unless status.exitstatus == expected
+  end
+  puts 'PASS REQUIRE_ALL 拒絕缺少工具，僅在 JDK 8 放行 jdeprscan'
   if ENV['MVN_BIN']
     project = File.join(work, 'maven')
     FileUtils.mkdir_p("#{project}/src/main/java")

@@ -37,8 +37,10 @@ tasks.withType<Pmd>().configureEach {
 }
 tasks.withType<Checkstyle>().configureEach { javaLauncher.set(toolLauncher) }
 
-// 明確啟用：./gradlew -PdevRuleBaseline check；每個子專案各自維護基準。
-if (providers.gradleProperty("devRuleBaseline").isPresent) {
+// 明確啟用：./gradlew -PdevRuleBaseline=on check；每個子專案各自維護基準。
+val baselineMode = providers.gradleProperty("devRuleBaseline").getOrElse("off")
+require(baselineMode in listOf("on", "off")) { "devRuleBaseline 只接受 on／off" }
+if (baselineMode == "on") {
     tasks.withType<Pmd>().configureEach { ignoreFailures = true }
     tasks.withType<Checkstyle>().configureEach {
         isIgnoreFailures = true
@@ -168,16 +170,14 @@ val bytecodeCheck = tasks.register("devRuleBytecode") {
         val reports = javaSources.map {
             layout.buildDirectory.file("reports/spotbugs/${it.name}.xml").get().asFile.absolutePath
         }
-        // verify.sh 的前兩個參數各接受一個目錄；逐目錄呼叫，所有報告只彙總一次。
-        directories.forEachIndexed { index, directory ->
-            project.exec {
-                workingDir(project.projectDir)
-                environment("JAVA_HOME", compilerLauncher.get().metadata.installationPath.asFile.absolutePath)
-                environment("DEV_RULE_TOOLS_DIR", layout.buildDirectory.dir("dev-rule-tools").get().asFile.absolutePath)
-                commandLine(listOf("sh", devRuleRoot.resolve("tools/java/ci/verify.sh").absolutePath,
-                    directory.absolutePath, architectureDirectory.absolutePath,
-                    file(".java-rules-classpath").absolutePath) + if (index == 0) reports else emptyList())
-            }
+        // 單次呼叫，-- 之後為其他 source set 目錄；verify.sh 會去重。
+        project.exec {
+            workingDir(project.projectDir)
+            environment("JAVA_HOME", compilerLauncher.get().metadata.installationPath.asFile.absolutePath)
+            environment("DEV_RULE_TOOLS_DIR", layout.buildDirectory.dir("dev-rule-tools").get().asFile.absolutePath)
+            commandLine(listOf("sh", devRuleRoot.resolve("tools/java/ci/verify.sh").absolutePath,
+                directories.first().absolutePath, architectureDirectory.absolutePath,
+                file(".java-rules-classpath").absolutePath) + reports + "--" + directories.drop(1).map { it.absolutePath })
         }
     }
 }

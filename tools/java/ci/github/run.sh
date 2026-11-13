@@ -19,14 +19,28 @@ result=0
 run() {
     name=$1; shift
     code=0
-    "$@" >"java-rules-reports/$name.log" 2>&1 || code=$?
-    cat "java-rules-reports/$name.log"
+    # POSIX sh 沒有 pipefail；子 shell 將原命令退出碼寫入獨立暫存檔。
+    status_dir=$(mktemp -d "${TMPDIR:-/tmp}/java-rules-run.XXXXXX")
+    ( command_code=0; "$@" 2>&1 || command_code=$?
+      printf '%s\n' "$command_code" > "$status_dir/code"
+    ) | tee "java-rules-reports/$name.log" || code=$?
+    command_code=$(cat "$status_dir/code")
+    rm -rf "$status_dir"
+    if [ "$command_code" -ne 0 ]; then code=$command_code; fi
     printf '* %s：退出碼 %s\n' "$name" "$code" >> "$summary"
     grep '\[JV-' "java-rules-reports/$name.log" >> "$summary" || :
-    if [ "$code" -ne 0 ]; then result=1; fi
+    if [ "$code" -ne 0 ] && [ "$result" -eq 0 ]; then result=$code; fi
 }
-[ -s "$base/javac/lint-jdk${JAVA_VERSION}.txt" ] || exit 2
-[ -s "$base/errorprone/flags-jdk${JAVA_VERSION}.txt" ] || exit 2
+require_policy() {
+    if [ ! -s "$1" ]; then
+        message="缺少 JDK $JAVA_VERSION 的 $2 清單：$1"
+        printf '%s\n' "$message" >&2
+        printf '%s\n' "$message" >> "$summary"
+        exit 2
+    fi
+}
+require_policy "$base/javac/lint-jdk${JAVA_VERSION}.txt" lint
+require_policy "$base/errorprone/flags-jdk${JAVA_VERSION}.txt" flags
 case "$BUILD_TOOL" in
 maven)
     export DEV_RULE_TOOLS_DIR=target/dev-rule-tools
@@ -36,7 +50,8 @@ maven)
     ;;
 gradle)
     export DEV_RULE_TOOLS_DIR=build/dev-rule-tools
-    run verify ./gradlew --no-daemon "-PdevRuleRoot=$root" -PdevRuleCompilerReplacement=on -PdevRuleBaseline clean check
+    echo "workflow java-version=${JAVA_VERSION}：以命令列 devRuleCompiler 覆寫專案 gradle.properties 設定"
+    run verify ./gradlew --no-daemon "-PdevRuleRoot=$root" "-PdevRuleCompiler=$JAVA_VERSION" -PdevRuleCompilerReplacement=on -PdevRuleBaseline=on clean check
     set -- build/test-results/*/TEST-*RulesTemplateTest.xml
     reports='build/reports/pmd/main.xml build/reports/pmd/test.xml build/reports/checkstyle/main.xml build/reports/checkstyle/test.xml build/reports/spotbugs/main.xml build/reports/spotbugs/test.xml'
     ;;

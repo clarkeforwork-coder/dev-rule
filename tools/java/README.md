@@ -129,7 +129,7 @@ sh vendor/dev-rule/tools/java/baseline/run.sh create \
 mvn -Pdev-rule-baseline clean verify
 ```
 
-Gradle 首次報告用 `./gradlew -PdevRuleBaseline checkstyleMain checkstyleTest pmdMain pmdTest`，create 必須傳入 main/test 四份報告；之後 `./gradlew -PdevRuleBaseline clean check`。`check` 預設嚴格：阻擋新增 error，也阻擋尚未 prune 的已清償項目；新增 warn 只警告。`--allow-stale` 僅暫時容許已清償項目，CI 預設不加。`prune` 僅刪除已清償項目，不吸收新增問題。v2 基準是工具＋ID＋檔名＋上下文 SHA-256＋等級，以 count 記錄次數；指紋取診斷行內容及前後各一個非空行，各行 trim 後以換行連接，保留行內空白，不是總數相減。CI 不自動 create／刷新基準；編譯、測試與其他分析器不受此基準豁免。完整流程與指紋限制見 [baseline](baseline/README.md)。
+`devRuleBaseline` 只接受 `on`／`off`，預設 `off`；`false`、空值及其他值均拒絕。workflow 的 `java-version` 透過命令列 `-PdevRuleCompiler` 覆寫專案設定並印出提示，確保所檢查的政策與編譯 toolchain 一致。Gradle 首次報告用 `./gradlew -PdevRuleBaseline=on checkstyleMain checkstyleTest pmdMain pmdTest`，create 必須傳入 main/test 四份報告；之後 `./gradlew -PdevRuleBaseline=on clean check`。`check` 預設嚴格：阻擋新增 error，也阻擋尚未 prune 的已清償項目；新增 warn 只警告。`--allow-stale` 僅暫時容許已清償項目，CI 預設不加。`prune` 僅刪除已清償項目，不吸收新增問題。v2 基準是工具＋ID＋檔名＋上下文 SHA-256＋等級，以 count 記錄次數；指紋取診斷行內容及前後各一個非空行，各行 trim 後以換行連接，保留行內空白，不是總數相減。CI 不自動 create／刷新基準；編譯、測試與其他分析器不受此基準豁免。完整流程與指紋限制見 [baseline](baseline/README.md)。
 
 碰到既有違規相鄰行時，先重新產生完整報告，再執行 `check`，依輸出的新舊指紋審查來源 diff，確認僅為上下文位移後執行：
 
@@ -155,7 +155,7 @@ JAVA_HOME=/path/to/jdk17 ruby tools/java/tests/run-ci-integration.rb /tmp/java-c
 PATH=/path/to/jdk21/bin:$PATH ruby scripts/check-rules.rb
 ```
 
-測試需要 Ruby（含 REXML）、各版 JDK、Maven／Gradle、curl 與 SHA-256 工具；可用 `MVN_BIN`、`GRADLE_BIN` 指定執行檔，未指定查 PATH；`JAVA8_HOME` 提供額外 JDK 8 基準情境。run-all 共 14 階段：範例抽取、coverage、一致性、PMD、Checkstyle、66 個合成樣本、版本解析、hook、baseline、編譯入口回歸、編譯工具、建置層、Enforcer 回歸、正式片段端到端。CI 矩陣 8／11／17／21 均執行整合；缺少可選工具的 SKIP 會彙總且不算通過。各階段保留結束碼並彙總，任何失敗均非零。驗證輸出放暫存目錄，不入庫。
+測試需要 Ruby（含 REXML）、各版 JDK、Maven／Gradle、curl 與 SHA-256 工具；可用 `MVN_BIN`、`GRADLE_BIN` 指定執行檔，未指定查 PATH；`JAVA8_HOME` 提供額外 JDK 8 基準情境。run-all 共 14 階段：範例抽取、coverage、一致性、PMD、Checkstyle、66 個合成樣本、版本解析、hook、baseline、編譯入口回歸、編譯工具、建置層、Enforcer 回歸、正式片段端到端。CI 矩陣 8／11／17／21 均執行整合並設定 `DEV_RULE_REQUIRE_ALL=1`：任何 SKIP 都視為失敗，僅放行 JDK 8 無 jdeprscan。未設定時，缺少可選工具的 SKIP 會彙總且不算通過。各階段保留結束碼並彙總，任何失敗均非零。驗證輸出放暫存目錄，不入庫。
 
 Maven Enforcer 禁用版本對應 JV-VP-010，Gradle 對應 JV-VP-009；Gradle 尚無 JV-NP-028 boundary 禁用清單。Maven convergence／upper bound 不含 test scope，Gradle 的版本衝突檢查包含 test classpath；已有 SLF4J／JUnit 版本時，須依核准版本對齊，包含 `testPmdAuxClasspath`，範例見 [ArchUnit 說明](archunit/README.md#gradle-版本衝突與編譯行為)。SpotBugs 正式片段使用 default effort 與 Low threshold；目前原範例的 default／max 命中相同，不代表未命中的 partial／candidate 已覆蓋。
 

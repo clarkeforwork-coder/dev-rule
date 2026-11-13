@@ -13,11 +13,14 @@ JDK = ENV.fetch('JAVA_HOME')
 major = Open3.capture2e("#{JDK}/bin/java", '-version').first[/version "(?:1\.)?(\d+)/, 1].to_i
 mvn = ENV.fetch('MVN_BIN', 'mvn')
 gradle = ENV.fetch('GRADLE_BIN', 'gradle')
-def run(dir, name, command, expected: 0, id: nil)
+def run(dir, name, command, expected: 0, id: nil, message: nil)
   output, status = Open3.capture2e(*command, chdir: dir)
   File.write("#{OUT}/#{name}.log", output)
+  output = output.scrub # 工具錯誤若含無效位元組，仍須印出原始失敗原因。
   valid = expected == 0 ? status.success? : !status.success?
   valid &&= output.include?("[#{id}]") && output.include?(' → rules/') if id
+  valid &&= output.include?(message) if message
+  raise "負例缺少預期診斷：#{name}" if expected != 0 && !id && !message
   puts "#{valid ? 'PASS' : 'FAIL'} #{name} exit=#{status.exitstatus}#{id ? " #{id}" : ''}"
   puts output.lines.grep(/\[JV-|BUILD SUCCESS|BUILD FAILED|新增|基準/).uniq
   puts output unless valid
@@ -27,10 +30,13 @@ end
 validator = ['sh', "#{ROOT}/tools/java/ci/github/validate-inputs.sh"]
 {'java-version'=>['JAVA_VERSION', '22'], 'build-tool'=>['BUILD_TOOL', 'ant'],
  'project-directory-absolute'=>['PROJECT_DIRECTORY', '/tmp/project'],
- 'project-directory-parent'=>['PROJECT_DIRECTORY', 'app/../other']}.each do |name, (key, value)|
+ 'project-directory-parent'=>['PROJECT_DIRECTORY', 'app/../other'],
+ 'project-directory-newline'=>['PROJECT_DIRECTORY', "app\nother"],
+ 'project-directory-glob'=>['PROJECT_DIRECTORY', '*'],
+ 'project-directory-tilde'=>['PROJECT_DIRECTORY', '~']}.each do |name, (key, value)|
   env = {'JAVA_VERSION'=>'17', 'BUILD_TOOL'=>'maven', 'PROJECT_DIRECTORY'=>'.', key=>value}
   output, status = Open3.capture2e(env, *validator)
-  raise "輸入拒絕失敗：#{name}" unless status.exitstatus == 2 && output.include?(name.sub(/-(absolute|parent)$/, ''))
+  raise "輸入拒絕失敗：#{name}" unless status.exitstatus == 2 && output.include?(name.sub(/-(absolute|parent|newline|glob|tilde)$/, ''))
   puts "PASS workflow 輸入拒絕 #{name} exit=#{status.exitstatus}"
 end
 run(ROOT, 'workflow-input-good', ['env', 'JAVA_VERSION=17', 'BUILD_TOOL=gradle', 'PROJECT_DIRECTORY=app', *validator])
@@ -41,10 +47,10 @@ Dir.mktmpdir('workflow-unit-') do |dir|
   raise 'summary fence 不足' unless output.start_with?("\n`````text\n") && output.end_with?("\n`````\n")
   run(dir, 'architecture-checker-compile', ["#{JDK}/bin/javac", '-encoding', 'UTF-8', '-d', dir, "#{ROOT}/tools/java/ci/github/ArchitectureReports.java"])
   checker = ["#{JDK}/bin/java", '-cp', dir, 'ArchitectureReports']
-  run(dir, 'architecture-missing', checker, expected: 1)
+  run(dir, 'architecture-missing', checker, expected: 1, message: '缺少已執行的 RulesTemplateTest')
   [[0, 0, 1], [2, 2, 1], [2, 1, 0], [1, 0, 0]].each do |tests, skipped, expected|
     File.write("#{dir}/TEST-RulesTemplateTest.xml", %(<testsuite tests="#{tests}" skipped="#{skipped}"/>))
-    run(dir, "architecture-tests-#{tests}-skipped-#{skipped}", checker + ["#{dir}/TEST-RulesTemplateTest.xml"], expected: expected)
+    run(dir, "architecture-tests-#{tests}-skipped-#{skipped}", checker + ["#{dir}/TEST-RulesTemplateTest.xml"], expected: expected, message: expected == 0 ? '架構測試已執行' : '架構測試未執行或全部略過')
   end
 end
 Dir.mktmpdir('helper-cache-test-') do |dir|
@@ -116,6 +122,29 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
     compiled = Dir.glob("#{cache}/PolicyCompiler-*/PolicyCompiler.class")
     raise 'PolicyCompiler 未使用單一原始碼快取' unless compiled.size == 1
 
+    if tool == 'gradle'
+      %w[false invalid].each do |value|
+        run(dir, "gradle-baseline-invalid-#{value}", cmd + ["-PdevRuleBaseline=#{value}", 'help'], expected: 1, message: 'devRuleBaseline 只接受 on／off')
+      end
+      %w[off on].each do |value|
+        output = run(dir, "gradle-baseline-#{value}", cmd + ["-PdevRuleBaseline=#{value}", 'check', '--dry-run'])
+        raise "baseline #{value} 啟用狀態錯誤" unless output.include?(':devRuleBaselineCheck') == (value == 'on')
+      end
+      # apply 後新增 source set，測試目錄含一筆 Unsafe；多目錄仍只輸出一次且阻擋。
+      build_path = "#{dir}/build.gradle.kts"
+      original = File.read(build_path)
+      File.open(build_path, 'a') { |file| file.puts('sourceSets.create("extra")') }
+      FileUtils.mkdir_p("#{dir}/src/extra/java")
+      File.write("#{dir}/src/extra/java/Extra.java", 'final class Extra {}')
+      run(dir, 'gradle-extra-classes', cmd + ['extraClasses'])
+      File.write("#{dir}/Injected.java", 'final class Injected { sun.misc.Unsafe value; }')
+      run(dir, 'gradle-test-injected-compile', ["#{JDK}/bin/javac", '-d', 'build/classes/java/test', 'Injected.java'])
+      output = run(dir, 'gradle-multiple-source-sets', cmd + ['devRuleBytecode'], expected: 1, id: 'JV-VP-016')
+      raise 'test 違規重複輸出' unless output.lines.count { |line| line.include?('[JV-VP-016]') } == 1
+      File.delete("#{dir}/build/classes/java/test/Injected.class")
+      FileUtils.rm_rf("#{dir}/src/extra")
+      File.write(build_path, original)
+    end
     # 以兩種框架實際產生的首次建置 XML 驗證相同門檻。
     checker_dir = File.join(OUT, 'architecture-checker')
     FileUtils.mkdir_p(checker_dir)
@@ -144,7 +173,7 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
       }
     JAVA
     if tool == 'maven'
-      output = run(dir, 'maven-junit4-no-flag', cmd + full, expected: 1)
+      output = run(dir, 'maven-junit4-no-flag', cmd + full, expected: 1, message: 'JUnit 4')
       raise '缺少 JUnit 4 選擇訊息' unless output.include?('JUnit 4 專案設 -Ddev-rule.test-framework=junit4') && output.include?('.mvn/maven.config') && output.include?('org.junit.vintage:junit-vintage-engine')
       puts 'PASS maven-junit4-no-flag 訊息正確'
     end
@@ -161,7 +190,7 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
        ['org.junit.platform', 'junit-platform-engine', '1.12.2']].each do |group, artifact, version|
         engine = "<dependency><groupId>#{group}</groupId><artifactId>#{artifact}</artifactId><version>#{version}</version><scope>test</scope></dependency>"
         File.write(build_file, junit4_build.sub('</dependencies>', engine + '</dependencies>'))
-        output = run(dir, "maven-junit4-with-#{artifact}-no-vintage", junit4_cmd + full, expected: 1)
+        output = run(dir, "maven-junit4-with-#{artifact}-no-vintage", junit4_cmd + full, expected: 1, message: 'JUnit 4')
         raise '混用未由共用防護拒絕' unless output.include?('dev-rule-junit-provider') && output.include?('若同時有 JUnit Platform engine')
       end
       # 合併頂層 dependencies，避免兩個同層元素。
@@ -201,7 +230,7 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
       repository = "<repositories><repository><id>transitive-fixture</id><url>file://#{fixture_repo}</url></repository></repositories>"
       transitive = original_build.sub('  <profiles>', repository + '<dependencies>' + dependency + '</dependencies>  <profiles>')
       File.write(build_file, transitive)
-      output = run(dir, 'maven-junit5-transitive-junit4', cmd + full, expected: 1)
+      output = run(dir, 'maven-junit5-transitive-junit4', cmd + full, expected: 1, message: 'JUnit 4')
       raise '缺少遞移依賴修正指引' unless output.include?('dev-rule-junit-provider') && output.include?('<exclusion>') && output.include?('升級') && output.include?('mvn dependency:tree -Dincludes=junit:junit')
       tree = run(dir, 'maven-junit5-transitive-tree', cmd + ['dependency:tree', '-Dincludes=junit:junit'])
       raise 'fixture 未遞移引入 JUnit 4' unless tree.include?('example:transitive-junit:jar:1.0') && tree.include?('junit:junit:jar:4.13.2')
@@ -297,31 +326,33 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
     end
     # 先產生完整報告，再建立既有違規基準；新增同型違規仍須被擋。
     File.write("#{src}/Hidden.java", "package com.example.internal;\nfinal class Hidden { java.util.List<?> existing() { return java.util.Collections.emptyList(); } }\n")
-    report_tasks = tool == 'maven' ? %w[checkstyle:checkstyle pmd:pmd] : %w[-PdevRuleBaseline checkstyleMain checkstyleTest pmdMain pmdTest]
+    report_tasks = tool == 'maven' ? %w[checkstyle:checkstyle pmd:pmd] : %w[-PdevRuleBaseline=on checkstyleMain checkstyleTest pmdMain pmdTest]
     run(dir, "#{tool}-baseline-reports", cmd + report_tasks)
     reports = tool == 'maven' ? %w[--pmd target/pmd.xml --checkstyle target/checkstyle-result.xml] : %w[--pmd build/reports/pmd/main.xml --pmd build/reports/pmd/test.xml --checkstyle build/reports/checkstyle/main.xml --checkstyle build/reports/checkstyle/test.xml]
     FileUtils.rm_f("#{dir}/dev-rule-baseline.tsv")
     baseline = ['sh', "#{ROOT}/tools/java/baseline/run.sh"]
-    output = run(dir, "#{tool}-baseline-missing-build", cmd + (tool == 'maven' ? %w[-Pdev-rule-baseline clean verify] : %w[-PdevRuleBaseline clean check]), expected: 1)
+    output = run(dir, "#{tool}-baseline-missing-build", cmd + (tool == 'maven' ? %w[-Pdev-rule-baseline clean verify] : %w[-PdevRuleBaseline=on clean check]), expected: 1, message: 'dev-rule-baseline.tsv')
     raise '缺少基準失敗未指出基準檔' unless output.include?('dev-rule-baseline.tsv')
     run(dir, "#{tool}-baseline-create", baseline + %w[create --baseline dev-rule-baseline.tsv --owner integration --due 2027-01-01] + reports)
     run(dir, "#{tool}-baseline-existing", baseline + %w[check --baseline dev-rule-baseline.tsv] + reports)
-    run(dir, "#{tool}-baseline-build", cmd + (tool == 'maven' ? %w[-Pdev-rule-baseline clean verify] : %w[-PdevRuleBaseline clean check]))
+    run(dir, "#{tool}-baseline-build", cmd + (tool == 'maven' ? %w[-Pdev-rule-baseline clean verify] : %w[-PdevRuleBaseline=on clean check]))
     if tool == 'gradle'
-      output = run(dir, 'gradle-baseline-excluded-pmdMain', cmd + %w[-PdevRuleBaseline check -x pmdMain], expected: 1)
+      output = run(dir, 'gradle-baseline-excluded-pmdMain', cmd + %w[-PdevRuleBaseline=on check -x pmdMain], expected: 1, message: '基準必要工作被排除')
       raise '未拒絕必要工作排除' unless output.include?('基準必要工作被排除')
     end
     # 專案即使關閉替換，CI 入口也必須覆寫；用 rawtypes 負例確認不是只檢查參數字串。
     if tool == 'gradle'
-      File.open("#{dir}/gradle.properties", 'a') { |file| file.puts('devRuleCompilerReplacement=off') }
+      File.open("#{dir}/gradle.properties", 'a') { |file| file.puts('devRuleCompilerReplacement=off'); file.puts('devRuleCompiler=99') }
       File.write("#{src}/Hidden.java", "package com.example.internal;\nfinal class Hidden { java.util.List value; }\n")
-      run(dir, 'gradle-workflow-forces-compiler', ['env', "JAVA_VERSION=#{major}", 'BUILD_TOOL=gradle', 'sh', "#{ROOT}/tools/java/ci/github/run.sh"], expected: 1, id: 'JV-TG-024')
+      output = run(dir, 'gradle-workflow-forces-compiler', ['env', "JAVA_VERSION=#{major}", 'BUILD_TOOL=gradle', 'sh', "#{ROOT}/tools/java/ci/github/run.sh"], expected: 1, id: 'JV-TG-024')
+      raise 'workflow 未提示版本覆寫' unless output.include?("workflow java-version=#{major}")
+      File.write("#{dir}/gradle.properties", File.read("#{dir}/gradle.properties").sub("devRuleCompiler=99", "devRuleCompiler=#{major}"))
       File.write("#{src}/Hidden.java", "package com.example.internal;\nfinal class Hidden { java.util.List<?> existing() { return java.util.Collections.emptyList(); } }\n")
     end
     run(dir, "#{tool}-workflow-runner", ['env', "MVN_BIN=#{mvn}", "PATH=#{File.dirname(mvn)}:#{ENV.fetch('PATH')}",
       "JAVA_VERSION=#{major}", "BUILD_TOOL=#{tool}", 'sh', "#{ROOT}/tools/java/ci/github/run.sh"])
     File.open("#{src}/Hidden.java", 'a') { |file| file.puts('final class Added { java.util.List<?> added() { return java.util.Collections.emptyList(); } }') }
-    run(dir, "#{tool}-workflow-runner-new", ['env', "MVN_BIN=#{mvn}", "JAVA_VERSION=#{major}", "BUILD_TOOL=#{tool}", 'sh', "#{ROOT}/tools/java/ci/github/run.sh"], expected: 1)
+    run(dir, "#{tool}-workflow-runner-new", ['env', "MVN_BIN=#{mvn}", "JAVA_VERSION=#{major}", "BUILD_TOOL=#{tool}", 'sh', "#{ROOT}/tools/java/ci/github/run.sh"], expected: 1, id: 'JV-TG-026')
     raise '新增違規未寫入 summary' unless File.read("#{dir}/java-rules-reports/summary.md").include?('[JV-')
     run(dir, "#{tool}-baseline-new-reports", cmd + report_tasks)
     run(dir, "#{tool}-baseline-new", baseline + %w[check --baseline dev-rule-baseline.tsv] + reports, expected: 1, id: 'JV-TG-026')

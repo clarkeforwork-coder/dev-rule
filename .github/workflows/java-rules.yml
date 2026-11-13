@@ -3,16 +3,19 @@ on:
   workflow_call:
     inputs:
       java-version:
+        description: 'JDK 版本：8、11、17、21；覆寫專案 devRuleCompiler'
         type: string
         default: '17'
       build-tool:
+        description: '建置工具：maven、gradle'
         type: string
         required: true
       project-directory:
+        description: '相對路徑；只接受英數字與 . _ / -，不接受 .. 路徑段'
         type: string
         default: '.'
       artifact-name:
-        description: 預設由專案目錄與 Java 版本產生；同目錄同版本的平行工作請明確指定不同名稱
+        description: 任意字串，非英數字與 . _ - 轉為 -；空值由專案目錄與 Java 版本產生；同目錄同版本的平行工作請指定不同名稱
         type: string
         default: ''
 permissions:
@@ -58,7 +61,7 @@ jobs:
           java-version: ${{ inputs.java-version }}
           cache: ${{ inputs.build-tool }}
           cache-dependency-path: |
-            ${{ inputs.project-directory }}/pom.xml
+            ${{ inputs.project-directory }}/**/pom.xml
             ${{ inputs.project-directory }}/**/*.gradle*
             ${{ inputs.project-directory }}/**/gradle-wrapper.properties
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
@@ -68,6 +71,9 @@ jobs:
       - name: 安裝固定 Maven
         if: inputs.build-tool == 'maven'
         run: sh "$RUNNER_TEMP/dev-rule/tools/java/ci/github/install-maven.sh"
+      - name: 驗證 Gradle Wrapper
+        if: inputs.build-tool == 'gradle'
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: 編譯、靜態分析、架構及基準
         env:
           BUILD_TOOL: ${{ inputs.build-tool }}

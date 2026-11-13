@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 依 PR #11 第三份審查修正：補強政策／輸入與失敗回歸、統一 workflow 編譯 JDK 與 baseline on／off、去重 bytecode 掃描、即時保存 log、驗證 Gradle Wrapper，並補齊 rekey 基準遷移說明。
+
 ### 修正
 
 - 依 PR #11 第二份審查修正：拒絕 Maven 靜默略過 JUnit 4、統一 ArchUnit 核心與 JUnit BOM、補空檔基準及專案內 helper 快取，啟用 strict checksums、Maven CI 快取與 checkout 憑證隔離；JUnit 4 標為 legacy 過渡。複核補上兩種框架共用的 JUnit Platform 防護與遞移 JUnit 排除回歸、鎖逾時復原提示、Jupiter／Vintage BOM 優先序及離線／mirror 說明，移除不跑 Maven 的 job 快取並校正 baseline 快取環境需求。

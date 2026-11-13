@@ -132,7 +132,7 @@ public final class Baseline {
         catch (Exception e) { System.err.println("基準工具錯誤：" + e.getMessage()); System.exit(2); }
     }
     private static int run(String[] args) throws Exception {
-        require(args.length>0 && Arrays.asList("create", "check", "prune", "rekey").contains(args[0]), "用法：create|check|prune|rekey --baseline 檔 --pmd 報告／--checkstyle 報告（兩者均可重複） [--allow-stale（僅 check）] [--root 專案根] [--owner 負責人 --due YYYY-MM-DD]");
+        require(args.length>0 && Arrays.asList("create", "check", "prune", "rekey").contains(args[0]), "用法：create --baseline 檔 --owner 負責人 --due YYYY-MM-DD 報告選項\n      check --baseline 檔 [--allow-stale] 報告選項\n      prune --baseline 檔 報告選項\n      rekey --baseline 檔 報告選項\n報告選項：--pmd 報告／--checkstyle 報告（均可重複） [--root 專案根]");
         Map<String,String> options = new HashMap<String,String>();
         List<String[]> reports = new ArrayList<String[]>();
         boolean allowStale=false;
