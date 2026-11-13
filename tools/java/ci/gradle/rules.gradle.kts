@@ -39,7 +39,7 @@ tasks.withType<Checkstyle>().configureEach { javaLauncher.set(toolLauncher) }
 
 // 明確啟用：./gradlew -PdevRuleBaseline=on check；每個子專案各自維護基準。
 val baselineMode = providers.gradleProperty("devRuleBaseline").getOrElse("off")
-require(baselineMode in listOf("on", "off")) { "devRuleBaseline 只接受 on／off" }
+require(baselineMode in listOf("on", "off")) { "devRuleBaseline 只接受 on／off，收到：$baselineMode" }
 if (baselineMode == "on") {
     tasks.withType<Pmd>().configureEach { ignoreFailures = true }
     tasks.withType<Checkstyle>().configureEach {

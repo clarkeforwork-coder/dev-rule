@@ -197,8 +197,13 @@ Dir.mktmpdir('compiler-regressions-') do |work|
   File.write("#{work}/gradlew", "#!/bin/sh\nprintf '%s\\n' \"$@\"\nexit 37\n")
   File.chmod(0755, "#{work}/gradlew")
   output, status = Open3.capture2e(runner_env.merge('BUILD_TOOL'=>'gradle'), 'sh', runner, chdir: work)
-  abort "Gradle runner 參數／提示錯誤：#{output}" unless status.exitstatus == 37 && output.include?('workflow java-version=17') && output.include?('-PdevRuleCompiler=17') && output.include?('-PdevRuleBaseline=on')
-  puts 'PASS Gradle runner 明確傳入 compiler=17／baseline=on 並提示版本優先序'
+  abort "Gradle runner 參數錯誤或誤報覆寫：#{output}" unless status.exitstatus == 37 && !output.include?('workflow java-version=17') && output.include?('-PdevRuleCompiler=17') && output.include?('-PdevRuleBaseline=on')
+  # 只有專案設定與 workflow 不同時才提示覆寫。
+  File.write("#{work}/gradle.properties", "devRuleCompiler=11\n")
+  output, status = Open3.capture2e(runner_env.merge('BUILD_TOOL'=>'gradle'), 'sh', runner, chdir: work)
+  File.delete("#{work}/gradle.properties")
+  abort "Gradle runner 未提示版本覆寫：#{output}" unless status.exitstatus == 37 && output.include?('devRuleCompiler=11') && output.include?('-PdevRuleCompiler=17')
+  puts 'PASS Gradle runner 明確傳入 compiler=17／baseline=on，僅在設定不同時提示版本優先序'
   # 以握手確認命令尚未結束時，stdout 與 log 都已可觀察。
   release = "#{work}/release-build"
   File.write(build_stub, "#!/bin/sh\necho STREAM_READY\nwhile [ ! -f '#{release}' ]; do sleep 0.1; done\nexit 37\n")

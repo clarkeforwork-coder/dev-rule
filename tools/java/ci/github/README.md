@@ -17,7 +17,7 @@ Maven 一律使用 workflow 安裝的 3.9.9，不使用專案 `mvnw`；版本與
 
 消費端不依賴 Ruby／Python。支援標準目錄的單 Java 模組，包含 main 與 test 原始碼；多模組／自訂 source sets 須擴充產物清單並逐模組驗證。JDK 8 無 jdeprscan；jdeps 限專案 class，jdeprscan 使用完整相依 classpath。
 
-`java-version` 接受 8、11、17、21，`build-tool` 接受 maven、gradle；`project-directory` 預設 `.`，拒絕絕對路徑與任何 `..`。`artifact-name` 預設由專案目錄與 JDK 組成，非英數、`.`、`_`、`-` 的字元替換成 `-`；同目錄同版本的平行工作、或淨化後同名的目錄須指定不同名稱。
+`java-version` 接受 8、11、17、21，`build-tool` 接受 maven、gradle；`project-directory` 預設 `.`，只接受英數與 `._/-`（以 C locale 判斷），拒絕絕對路徑、`-` 開頭與任何 `..` 路徑段。`artifact-name` 預設由專案目錄與 JDK 組成，非英數、`.`、`_`、`-` 的字元替換成 `-`；同目錄同版本的平行工作、或淨化後同名的目錄須指定不同名稱。
 
 各階段退出碼及 ID／錨點寫入 `java-rules-reports/summary.md`，摘要用動態長度 code fence 防止內容反引號改變 Markdown 結構。報告及原始輸出上傳 artifact（包含隱藏檔）。將 `java-rules-reports/` 與 `.java-rules-classpath` 加到專案 ignore。CI 不會自動建立、刷新或裁剪基準。
 
@@ -25,4 +25,4 @@ Maven 一律使用 workflow 安裝的 3.9.9，不使用專案 `mvnw`；版本與
 
 語法驗證以 `ruby -ryaml` 載入 workflow 與 caller，本機端到端使用同一 runner。YAML 可解析不代表 GitHub 平台驗收；`job.workflow_*` 與 checkout／artifact 實際行為仍須遠端執行確認。
 
-請勿對此 reusable workflow 使用 `secrets: inherit`。建置 log 會連同檢查報告上傳為 artifact；消費端建置不得輸出秘密。Gradle 的 `devRuleCompiler` 以 workflow `java-version` 為準，由命令列覆寫專案 `gradle.properties`，執行時會印出提示。
+請勿對此 reusable workflow 使用 `secrets: inherit`。建置 log 會連同檢查報告上傳為 artifact；消費端建置不得輸出秘密。Gradle 的 `devRuleCompiler` 以 workflow `java-version` 為準，由命令列覆寫專案 `gradle.properties`，兩值不同時印出提示；`java-version` 須 ≥ 專案的 `devRuleRelease`，否則建置前以 2 拒絕。

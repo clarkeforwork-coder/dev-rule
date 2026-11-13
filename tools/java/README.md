@@ -93,7 +93,7 @@ jobs:
     with: {java-version: '17', build-tool: maven}
 ```
 
-只在 `uses` 指定單一已發布 SHA，工具取自該 workflow revision；checkout 後移至 `$RUNNER_TEMP/dev-rule`，runner 明確傳入 root，與 vendored revision 不同則警告。`.dev-rule-workflow` 為保留暫存目錄。Gradle 改 `build-tool: gradle`。workflow 只讀 contents、固定 Actions SHA，輸出 `java-rules-reports/` 報告與規範摘要。支援標準目錄、單 Java 模組且含測試的專案；多模組必須逐模組設定，不可只掃根目錄。首次建置後直接檢查 `RulesTemplateTest` 的 JUnit XML，JUnit 4／5 皆須 tests > 0 且 skipped < tests，不再補跑第二次測試。Maven 固定安裝 3.9.9；Gradle 使用專案 wrapper。依賴及已校驗工具使用快取；Java helper 只在專案建置目錄重用，詳見下述快取契約。`java-version` 僅接受 8／11／17／21，`build-tool` 僅接受 maven／gradle；`project-directory` 拒絕絕對路徑與 `..`。`artifact-name` 可指定唯一名稱，非英數與 `._-` 字元會替換成 `-`，平行同名工作須自行避開衝突。詳細契約見 [workflow 說明](ci/github/README.md)。
+只在 `uses` 指定單一已發布 SHA，工具取自該 workflow revision；checkout 後移至 `$RUNNER_TEMP/dev-rule`，runner 明確傳入 root，與 vendored revision 不同則警告。`.dev-rule-workflow` 為保留暫存目錄。Gradle 改 `build-tool: gradle`。workflow 只讀 contents、固定 Actions SHA，輸出 `java-rules-reports/` 報告與規範摘要。支援標準目錄、單 Java 模組且含測試的專案；多模組必須逐模組設定，不可只掃根目錄。首次建置後直接檢查 `RulesTemplateTest` 的 JUnit XML，JUnit 4／5 皆須 tests > 0 且 skipped < tests，不再補跑第二次測試。Maven 固定安裝 3.9.9；Gradle 使用專案 wrapper。依賴及已校驗工具使用快取；Java helper 只在專案建置目錄重用，詳見下述快取契約。`java-version` 僅接受 8／11／17／21，`build-tool` 僅接受 maven／gradle；`project-directory` 只接受英數與 `._/-`，拒絕絕對路徑、`-` 開頭與 `..` 路徑段。`artifact-name` 可指定唯一名稱，非英數與 `._-` 字元會替換成 `-`，平行同名工作須自行避開衝突。詳細契約見 [workflow 說明](ci/github/README.md)。
 
 ## 工具版本與 JDK
 
@@ -129,7 +129,7 @@ sh vendor/dev-rule/tools/java/baseline/run.sh create \
 mvn -Pdev-rule-baseline clean verify
 ```
 
-`devRuleBaseline` 只接受 `on`／`off`，預設 `off`；`false`、空值及其他值均拒絕。workflow 的 `java-version` 透過命令列 `-PdevRuleCompiler` 覆寫專案設定並印出提示，確保所檢查的政策與編譯 toolchain 一致。Gradle 首次報告用 `./gradlew -PdevRuleBaseline=on checkstyleMain checkstyleTest pmdMain pmdTest`，create 必須傳入 main/test 四份報告；之後 `./gradlew -PdevRuleBaseline=on clean check`。`check` 預設嚴格：阻擋新增 error，也阻擋尚未 prune 的已清償項目；新增 warn 只警告。`--allow-stale` 僅暫時容許已清償項目，CI 預設不加。`prune` 僅刪除已清償項目，不吸收新增問題。v2 基準是工具＋ID＋檔名＋上下文 SHA-256＋等級，以 count 記錄次數；指紋取診斷行內容及前後各一個非空行，各行 trim 後以換行連接，保留行內空白，不是總數相減。CI 不自動 create／刷新基準；編譯、測試與其他分析器不受此基準豁免。完整流程與指紋限制見 [baseline](baseline/README.md)。
+`devRuleBaseline` 只接受 `on`／`off`，預設 `off`；`false`、空值及其他值均拒絕。workflow 的 `java-version` 透過命令列 `-PdevRuleCompiler` 覆寫專案設定（兩值不同時印出提示），確保所檢查的政策與編譯 toolchain 一致；`java-version` 須 ≥ `devRuleRelease`，否則建置前以 2 拒絕。Gradle 首次報告用 `./gradlew -PdevRuleBaseline=on checkstyleMain checkstyleTest pmdMain pmdTest`，create 必須傳入 main/test 四份報告；之後 `./gradlew -PdevRuleBaseline=on clean check`。`check` 預設嚴格：阻擋新增 error，也阻擋尚未 prune 的已清償項目；新增 warn 只警告。`--allow-stale` 僅暫時容許已清償項目，CI 預設不加。`prune` 僅刪除已清償項目，不吸收新增問題。v2 基準是工具＋ID＋檔名＋上下文 SHA-256＋等級，以 count 記錄次數；指紋取診斷行內容及前後各一個非空行，各行 trim 後以換行連接，保留行內空白，不是總數相減。CI 不自動 create／刷新基準；編譯、測試與其他分析器不受此基準豁免。完整流程與指紋限制見 [baseline](baseline/README.md)。
 
 碰到既有違規相鄰行時，先重新產生完整報告，再執行 `check`，依輸出的新舊指紋審查來源 diff，確認僅為上下文位移後執行：
 

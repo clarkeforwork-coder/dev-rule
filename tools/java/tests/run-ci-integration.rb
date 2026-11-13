@@ -33,10 +33,13 @@ validator = ['sh', "#{ROOT}/tools/java/ci/github/validate-inputs.sh"]
  'project-directory-parent'=>['PROJECT_DIRECTORY', 'app/../other'],
  'project-directory-newline'=>['PROJECT_DIRECTORY', "app\nother"],
  'project-directory-glob'=>['PROJECT_DIRECTORY', '*'],
- 'project-directory-tilde'=>['PROJECT_DIRECTORY', '~']}.each do |name, (key, value)|
-  env = {'JAVA_VERSION'=>'17', 'BUILD_TOOL'=>'maven', 'PROJECT_DIRECTORY'=>'.', key=>value}
+ 'project-directory-tilde'=>['PROJECT_DIRECTORY', '~'],
+ 'project-directory-dash'=>['PROJECT_DIRECTORY', '-rf'],
+ 'project-directory-nonascii'=>['PROJECT_DIRECTORY', 'é']}.each do |name, (key, value)|
+  # UTF-8 locale 下 bash 的字元範圍會放行非 ASCII；validator 必須自行固定 C locale。
+  env = {'JAVA_VERSION'=>'17', 'BUILD_TOOL'=>'maven', 'PROJECT_DIRECTORY'=>'.', 'LC_ALL'=>'en_US.UTF-8', key=>value}
   output, status = Open3.capture2e(env, *validator)
-  raise "輸入拒絕失敗：#{name}" unless status.exitstatus == 2 && output.include?(name.sub(/-(absolute|parent|newline|glob|tilde)$/, ''))
+  raise "輸入拒絕失敗：#{name}" unless status.exitstatus == 2 && output.include?(name.sub(/-(absolute|parent|newline|glob|tilde|dash|nonascii)$/, ''))
   puts "PASS workflow 輸入拒絕 #{name} exit=#{status.exitstatus}"
 end
 run(ROOT, 'workflow-input-good', ['env', 'JAVA_VERSION=17', 'BUILD_TOOL=gradle', 'PROJECT_DIRECTORY=app', *validator])
@@ -347,6 +350,10 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
       output = run(dir, 'gradle-workflow-forces-compiler', ['env', "JAVA_VERSION=#{major}", 'BUILD_TOOL=gradle', 'sh', "#{ROOT}/tools/java/ci/github/run.sh"], expected: 1, id: 'JV-TG-024')
       raise 'workflow 未提示版本覆寫' unless output.include?("workflow java-version=#{major}")
       File.write("#{dir}/gradle.properties", File.read("#{dir}/gradle.properties").sub("devRuleCompiler=99", "devRuleCompiler=#{major}"))
+      properties = File.read("#{dir}/gradle.properties")
+      File.write("#{dir}/gradle.properties", properties.sub(/^devRuleRelease=.*$/, 'devRuleRelease=99'))
+      run(dir, 'gradle-workflow-release-too-new', ['env', "JAVA_VERSION=#{major}", 'BUILD_TOOL=gradle', 'sh', "#{ROOT}/tools/java/ci/github/run.sh"], expected: 2, message: 'java-version 須 ≥ devRuleRelease')
+      File.write("#{dir}/gradle.properties", properties)
       File.write("#{src}/Hidden.java", "package com.example.internal;\nfinal class Hidden { java.util.List<?> existing() { return java.util.Collections.emptyList(); } }\n")
     end
     run(dir, "#{tool}-workflow-runner", ['env', "MVN_BIN=#{mvn}", "PATH=#{File.dirname(mvn)}:#{ENV.fetch('PATH')}",

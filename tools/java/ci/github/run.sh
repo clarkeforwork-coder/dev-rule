@@ -21,10 +21,11 @@ run() {
     code=0
     # POSIX sh 沒有 pipefail；子 shell 將原命令退出碼寫入獨立暫存檔。
     status_dir=$(mktemp -d "${TMPDIR:-/tmp}/java-rules-run.XXXXXX")
-    ( command_code=0; "$@" 2>&1 || command_code=$?
+    # 子 shell 整體 2>&1，命令不存在等 shell 訊息也進 log；未寫出 code 檔視為失敗。
+    ( command_code=0; "$@" || command_code=$?
       printf '%s\n' "$command_code" > "$status_dir/code"
-    ) | tee "java-rules-reports/$name.log" || code=$?
-    command_code=$(cat "$status_dir/code")
+    ) 2>&1 | tee "java-rules-reports/$name.log" || code=$?
+    command_code=$(cat "$status_dir/code" 2>/dev/null || echo 1)
     rm -rf "$status_dir"
     if [ "$command_code" -ne 0 ]; then code=$command_code; fi
     printf '* %s：退出碼 %s\n' "$name" "$code" >> "$summary"
@@ -50,7 +51,20 @@ maven)
     ;;
 gradle)
     export DEV_RULE_TOOLS_DIR=build/dev-rule-tools
-    echo "workflow java-version=${JAVA_VERSION}：以命令列 devRuleCompiler 覆寫專案 gradle.properties 設定"
+    configured=$(sed -n 's/^[[:space:]]*devRuleCompiler[[:space:]]*[=:][[:space:]]*\([^[:space:]]*\).*/\1/p' gradle.properties 2>/dev/null | tail -n 1)
+    if [ -n "$configured" ] && [ "$configured" != "$JAVA_VERSION" ]; then
+        echo "workflow java-version=${JAVA_VERSION}：以命令列覆寫專案 gradle.properties 的 devRuleCompiler=${configured}"
+    fi
+    release=$(sed -n 's/^[[:space:]]*devRuleRelease[[:space:]]*[=:][[:space:]]*\([^[:space:]]*\).*/\1/p' gradle.properties 2>/dev/null | tail -n 1)
+    case "$release" in
+        ''|*[!0-9]*) ;;
+        *) if [ "$release" -gt "$JAVA_VERSION" ]; then
+               message="workflow java-version=${JAVA_VERSION} 低於 gradle.properties 的 devRuleRelease=${release}；java-version 須 ≥ devRuleRelease"
+               printf '%s\n' "$message" >&2
+               printf '%s\n' "$message" >> "$summary"
+               exit 2
+           fi;;
+    esac
     run verify ./gradlew --no-daemon "-PdevRuleRoot=$root" "-PdevRuleCompiler=$JAVA_VERSION" -PdevRuleCompilerReplacement=on -PdevRuleBaseline=on clean check
     set -- build/test-results/*/TEST-*RulesTemplateTest.xml
     reports='build/reports/pmd/main.xml build/reports/pmd/test.xml build/reports/checkstyle/main.xml build/reports/checkstyle/test.xml build/reports/spotbugs/main.xml build/reports/spotbugs/test.xml'
