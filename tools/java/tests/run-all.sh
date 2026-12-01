@@ -6,7 +6,7 @@ result=0
 run() {
     printf '\n執行：'; printf '%s ' "$@"; printf '\n'
     local code=0
-    "$@" || code=$?
+    "$@" 2>&1 | tee -a "${work}/stages.txt" || code=$?
     printf '階段結束碼：%s\n' "${code}"
     if [ "${code}" -ne 0 ]; then result=1; fi
 }
@@ -29,5 +29,25 @@ run ruby "${base}/tests/run-checkstyle.rb" "${cs}"
 run ruby "${base}/tests/run-synthetic.rb"
 run /bin/bash "${base}/tests/run-version-parser.sh"
 run /bin/bash "${base}/tests/run-hook-failure.sh"
+run /bin/sh "${base}/tests/run-baseline.sh"
+run ruby "${base}/tests/run-compiler-regressions.rb"
+run ruby "${base}/tests/run-ci-tools.rb"
+run /bin/bash "${base}/tests/run-build-layer.sh"
+run ruby "${base}/build/run-enforcer-regressions.rb"
+run ruby "${base}/tests/run-ci-integration.rb" "${work}/integration"
+printf '\n略過情境總結：\n'
+grep '^SKIP' "${work}/stages.txt" || :
+if [ "${DEV_RULE_REQUIRE_ALL:-0}" = 1 ]; then
+    # 只放行 JDK 8 平台確實不存在的 jdeprscan；其他工具缺席一律失敗。
+    unexpected=$(grep -E '(^SKIP|；SKIP)' "${work}/stages.txt" || :)
+    case "$version" in *'version "1.8.'*)
+        unexpected=$(printf '%s\n' "$unexpected" | grep -vE '^(SKIP jdeprscan：JDK 8 無此工具|PASS JAVA_TOOL_OPTIONS 不干擾 jdeps；SKIP JDK 8 無 jdeprscan)$' || :)
+        ;;
+    esac
+    if [ -n "$unexpected" ]; then
+        printf 'FAIL DEV_RULE_REQUIRE_ALL=1 不允許略過：\n%s\n' "$unexpected"
+        result=1
+    fi
+fi
 printf '\n全部階段彙總結束碼：%s\n' "${result}"
 exit "${result}"
