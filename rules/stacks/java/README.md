@@ -24,6 +24,7 @@ Java 跨版本共用要求集中於 `common/`，此處的 common 不等於跨語
 | [反射、動態能力與檢查抑制](common/reflection-and-suppression.md) | 說明 Java 反射與動態元件的目標、型別及封裝限制，以及檢查抑制和產生碼的適用範圍。 |
 | [命名、套件與文件](common/naming-packages-docs.md) | 說明 Java 識別字與套件命名、Javadoc 契約，以及重新命名、動態引用和範例的驗證。 |
 | [安全敏感 API](common/security-sensitive-apis.md) | 規範 Java 物件串流、XML、JDBC、外部程序、檔案與正規表示式，以及機密與密碼學 API。 |
+| [測試與斷言](common/testing-and-assertions.md) | 說明 JUnit 案例發現、結果與例外斷言、參數化邊界案例、替身及測試隔離。 |
 
 內容欄摘要各文件的 Java 增量；由共通承接的主題見各文件分組下的指路句與共同驗收。
 

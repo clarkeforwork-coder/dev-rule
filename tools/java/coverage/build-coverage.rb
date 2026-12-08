@@ -8,7 +8,7 @@ OUTPUT = ROOT.join('tools/java/coverage/coverage.md')
 STATUSES = %w[verified partial candidate manual].freeze
 TIERS = %w[pre-commit ci-compile ci-bytecode ci-arch ci-build test manual].freeze
 TOOLS = %w[pmd checkstyle javac errorprone spotbugs archunit jdeps jdeprscan maven-enforcer gradle none].freeze
-CODES = %w[TG LS NP CC NO VO SR BM CO ER EH ND CA RS VP SC].zip(%w[types-and-generics lambda-and-stream naming-packages-docs classes-and-construction null-and-optional value-objects states-and-results boundary-mapping collections-and-ownership exceptions-and-resources equality-hashing-ordering numbers-dates-text concurrency-and-async reflection-and-suppression version-policy security-sensitive-apis]).to_h.freeze
+CODES = %w[TG LS NP CC NO VO SR BM CO ER EH ND CA RS VP SC TS].zip(%w[types-and-generics lambda-and-stream naming-packages-docs classes-and-construction null-and-optional value-objects states-and-results boundary-mapping collections-and-ownership exceptions-and-resources equality-hashing-ordering numbers-dates-text concurrency-and-async reflection-and-suppression version-policy security-sensitive-apis testing-and-assertions]).to_h.freeze
 FIELDS = %w[id rule title level tier tool check versions status false_positive_risk note source].freeze
 
 def cell(value)
