@@ -5895,7 +5895,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 核對模組報告。Maven 的 dev-rule-junit-provider 會拒絕混用時缺少 Vintage 的依賴組合；Error Prone 的 JUnit4TestNotRun、JUnit4SetUpNotRun、JUnit4TearDownNotRun、JUnit4ClassAnnotationNonStatic 為未啟用候選。 來源：authored。
+  note: 核對模組報告。Maven 的 dev-rule-junit-provider 會拒絕混用時缺少 Vintage 的依賴組合；Error Prone 的 JUnit4TestNotRun、JUnit4SetUpNotRun、JUnit4TearDownNotRun、JUnit4ClassAnnotationNonStatic 為未啟用候選。來源：authored（JV-TS-001）。
   source:
   - authored
 - id: JV-TS-002
@@ -5912,7 +5912,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: PMD 7.29.0 的 SimplifiableTestAssertion、UnitTestShouldIncludeAssert 為未啟用候選；預期值與比較語意仍須人工核對。 來源：authored。
+  note: PMD 7.29.0 的 SimplifiableTestAssertion、UnitTestShouldIncludeAssert 為未啟用候選；預期值與比較語意仍須人工核對。來源：authored（JV-TS-002）。
   source:
   - authored
 - id: JV-TS-003
@@ -5929,7 +5929,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 核對目標操作、型別、訊息及原因。Error Prone 的 AssertThrowsMultipleStatements、TestExceptionChecker、MissingFail 與 AssertionFailureIgnored 為未啟用候選。 來源：authored。
+  note: 核對目標操作、型別、訊息及原因。Error Prone 的 AssertThrowsMultipleStatements、TestExceptionChecker、MissingFail 與 AssertionFailureIgnored 為未啟用候選。來源：authored（JV-TS-003）。
   source:
   - authored
 - id: JV-TS-004
@@ -5946,7 +5946,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 逐列核對邊界與獨立預期值，從顯示名稱辨識失敗資料。 來源：authored。
+  note: 逐列核對邊界與獨立預期值，從顯示名稱辨識失敗資料。來源：authored（JV-TS-004）。
   source:
   - authored
 - id: JV-TS-005
@@ -5963,7 +5963,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 核對替身是否位於依賴邊界，以及受驗互動是否為公開契約。 來源：authored。
+  note: 核對替身是否位於依賴邊界，以及受驗互動是否為公開契約。來源：authored（JV-TS-005）。
   source:
   - authored
 - id: JV-TS-006
@@ -5980,7 +5980,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 時鐘、可重播種子、工作結果及逾時失敗路徑須人工核對；固定睡眠的 PMD 規則 custom:NoFixedSleepInConcurrencyTest 已在主要小節 JV-CA-015 驗證。 來源：authored。
+  note: 時鐘、可重播種子、工作結果及逾時失敗路徑須人工核對；固定睡眠的 PMD 規則 custom:NoFixedSleepInConcurrencyTest 已在主要小節 JV-CA-015 驗證。來源：authored（JV-TS-006）。
   source:
   - authored
 - id: JV-TS-007
@@ -5997,7 +5997,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 檢查可變欄位、JVM 全域設定的還原及資源鎖，核對單跑、換序及平行執行結果。 來源：authored。
+  note: 檢查可變欄位、JVM 全域設定的還原及資源鎖，核對單跑、換序及平行執行結果。來源：authored（JV-TS-007）。
   source:
   - authored
 - id: JV-TS-008
@@ -6014,6 +6014,6 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 核對停用註解中的原因與追蹤項目，以及修改斷言的依據。 來源：authored。
+  note: 核對停用註解中的原因與追蹤項目，以及修改斷言的依據。來源：authored（JV-TS-008）。
   source:
   - authored

@@ -15,7 +15,7 @@
 **版本差異**
 
 - Java 8／11：JUnit 5.x 最低執行版本為 Java 8，可直接使用 Jupiter 註解與 Lambda 斷言；測試依賴須相容於實際執行測試的 JDK。（[JUnit 5 支援版本](https://docs.junit.org/5.12.2/user-guide/#overview-java-versions)）
-- Java 17 起：測試執行環境達到 JUnit 6 的最低版本；專案決定升級時須核對工具與測試引擎相容性。JUnit 6 已將 Vintage 引擎列為棄用，混用期間須訂出遷移最後一個 JUnit 4 案例並移除 Vintage 的條件。（[JUnit 6.0 發行說明](https://docs.junit.org/6.0.0/release-notes/)）
+- Java 17 起：測試執行環境達到 JUnit 6 的最低版本；專案決定升級時須核對工具與測試引擎相容性。升級到 JUnit 6 時，Vintage 引擎已棄用；仍混用兩種框架的模組須訂出遷移最後一個 JUnit 4 案例並移除 Vintage 的條件。（[JUnit 6.0 發行說明](https://docs.junit.org/6.0.0/release-notes/)）
 
 <a id="java-test-value-assertions"></a>
 
@@ -23,9 +23,9 @@
 
 每個測試案例必須有能使錯誤結果失敗的斷言，可委派給共用斷言方法。須依契約選擇具體斷言，例如用 `assertEquals(expected, actual)` 比對值、用 `assertArrayEquals` 比對陣列內容；不得以 `assertTrue(expected.equals(actual))` 隱藏預期值與實際值。回傳布林值的業務判斷可直接用 `assertTrue` 或 `assertFalse`。禁止僅呼叫受測方法便讓案例通過。
 
-浮點近似結果須依契約指定允許誤差，例如用 `assertEquals(expected, actual, delta)` 表達絕對誤差上限；契約要求精確相等時不得任意加入容差。JUnit 4 的 `assertEquals(double, double)` 已棄用且一律失敗，legacy 案例須選擇符合契約的比較方式。見 [JUnit 4 Assert API](https://junit.org/junit4/javadoc/4.13.2/org/junit/Assert.html)。
+浮點近似結果須依契約指定允許誤差，例如用 `assertEquals(expected, actual, delta)` 表達絕對誤差上限；契約要求精確相等時不得任意加入容差。JUnit 4 的 `assertEquals(double, double)` 已棄用，4.13.2 的實作會直接呼叫 `fail`。legacy 案例比較近似值時須使用帶 `delta` 的多載。見 [JUnit 4.13.2 Assert 原始碼](https://github.com/junit-team/junit4/blob/r4.13.2/src/main/java/org/junit/Assert.java#L657-L670)。
 
-`BigDecimal` 的尺度屬契約時用 `assertEquals`，僅比較數值時用 `assertEquals(expected.stripTrailingZeros(), actual.stripTrailingZeros())`，失敗時會顯示兩個正規化後的數值。例如 `2.0` 與 `2.00` 在前者不相等，在後者相等。詳見 [BigDecimal 判同語意](numbers-dates-text.md#java-decimal-equivalence)。
+`BigDecimal` 的尺度屬契約時用 `assertEquals`，僅比較數值時用 `assertEquals(expected.stripTrailingZeros(), actual.stripTrailingZeros())`，失敗時會顯示兩個正規化後的數值，可能採科學記號（例如 `100` 顯示為 `1E+2`）。例如 `2.0` 與 `2.00` 在前者不相等，在後者相等。詳見 [BigDecimal 判同語意](numbers-dates-text.md#java-decimal-equivalence)。
 
 <a id="java-test-exception-assertions"></a>
 

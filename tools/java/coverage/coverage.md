@@ -1151,11 +1151,11 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 安全用途的亂數來源 | rules/stacks/java/common/security-sensitive-apis.md#java-secure-random | error | 亂數是否用於憑據、安全來源是否被可預測種子覆寫，須追查實例建立與注入路徑。來源：authored（JV-SC-007）。 |
 | 密碼緩衝區與驗證值比較 | rules/stacks/java/common/security-sensitive-apis.md#java-secret-handling | error | 緩衝區所有權、隱含副本與診斷輸出的敏感程度須沿資料流審查。來源：authored（JV-SC-008）。 |
 | 加密模式與密碼衍生 | rules/stacks/java/common/security-sensitive-apis.md#java-crypto-selection | error | 模式、金鑰用途與每把金鑰的 IV 配置須結合協定審查。未啟用候選有 PMD security/InsecureCryptoIv、security/HardCodedCryptoKey 與 Error Prone InsecureCipherMode；評估時須區分 RSA/OAEP 名稱與對稱 ECB。來源：authored（JV-SC-009）。 |
-| 測試框架與案例發現 | rules/stacks/java/common/testing-and-assertions.md#java-test-framework | error | 核對模組報告。Maven 的 dev-rule-junit-provider 會拒絕混用時缺少 Vintage 的依賴組合；Error Prone 的 JUnit4TestNotRun、JUnit4SetUpNotRun、JUnit4TearDownNotRun、JUnit4ClassAnnotationNonStatic 為未啟用候選。 來源：authored。 |
-| 以具體斷言比對結果 | rules/stacks/java/common/testing-and-assertions.md#java-test-value-assertions | error | PMD 7.29.0 的 SimplifiableTestAssertion、UnitTestShouldIncludeAssert 為未啟用候選；預期值與比較語意仍須人工核對。 來源：authored。 |
-| 限定拋出例外的操作與型別 | rules/stacks/java/common/testing-and-assertions.md#java-test-exception-assertions | error | 核對目標操作、型別、訊息及原因。Error Prone 的 AssertThrowsMultipleStatements、TestExceptionChecker、MissingFail 與 AssertionFailureIgnored 為未啟用候選。 來源：authored。 |
-| 具名參數案例與邊界值 | rules/stacks/java/common/testing-and-assertions.md#java-test-parameterized-cases | error | 逐列核對邊界與獨立預期值，從顯示名稱辨識失敗資料。 來源：authored。 |
-| 替身邊界與互動驗證 | rules/stacks/java/common/testing-and-assertions.md#java-test-doubles | error | 核對替身是否位於依賴邊界，以及受驗互動是否為公開契約。 來源：authored。 |
-| 控制時間、亂數與非同步完成 | rules/stacks/java/common/testing-and-assertions.md#java-test-controlled-execution | error | 時鐘、可重播種子、工作結果及逾時失敗路徑須人工核對；固定睡眠的 PMD 規則 custom:NoFixedSleepInConcurrencyTest 已在主要小節 JV-CA-015 驗證。 來源：authored。 |
-| 隔離案例狀態與執行順序 | rules/stacks/java/common/testing-and-assertions.md#java-test-state-isolation | error | 檢查可變欄位、JVM 全域設定的還原及資源鎖，核對單跑、換序及平行執行結果。 來源：authored。 |
-| 停用標記與失敗追蹤 | rules/stacks/java/common/testing-and-assertions.md#java-test-disabled-failures | error | 核對停用註解中的原因與追蹤項目，以及修改斷言的依據。 來源：authored。 |
+| 測試框架與案例發現 | rules/stacks/java/common/testing-and-assertions.md#java-test-framework | error | 核對模組報告。Maven 的 dev-rule-junit-provider 會拒絕混用時缺少 Vintage 的依賴組合；Error Prone 的 JUnit4TestNotRun、JUnit4SetUpNotRun、JUnit4TearDownNotRun、JUnit4ClassAnnotationNonStatic 為未啟用候選。來源：authored（JV-TS-001）。 |
+| 以具體斷言比對結果 | rules/stacks/java/common/testing-and-assertions.md#java-test-value-assertions | error | PMD 7.29.0 的 SimplifiableTestAssertion、UnitTestShouldIncludeAssert 為未啟用候選；預期值與比較語意仍須人工核對。來源：authored（JV-TS-002）。 |
+| 限定拋出例外的操作與型別 | rules/stacks/java/common/testing-and-assertions.md#java-test-exception-assertions | error | 核對目標操作、型別、訊息及原因。Error Prone 的 AssertThrowsMultipleStatements、TestExceptionChecker、MissingFail 與 AssertionFailureIgnored 為未啟用候選。來源：authored（JV-TS-003）。 |
+| 具名參數案例與邊界值 | rules/stacks/java/common/testing-and-assertions.md#java-test-parameterized-cases | error | 逐列核對邊界與獨立預期值，從顯示名稱辨識失敗資料。來源：authored（JV-TS-004）。 |
+| 替身邊界與互動驗證 | rules/stacks/java/common/testing-and-assertions.md#java-test-doubles | error | 核對替身是否位於依賴邊界，以及受驗互動是否為公開契約。來源：authored（JV-TS-005）。 |
+| 控制時間、亂數與非同步完成 | rules/stacks/java/common/testing-and-assertions.md#java-test-controlled-execution | error | 時鐘、可重播種子、工作結果及逾時失敗路徑須人工核對；固定睡眠的 PMD 規則 custom:NoFixedSleepInConcurrencyTest 已在主要小節 JV-CA-015 驗證。來源：authored（JV-TS-006）。 |
+| 隔離案例狀態與執行順序 | rules/stacks/java/common/testing-and-assertions.md#java-test-state-isolation | error | 檢查可變欄位、JVM 全域設定的還原及資源鎖，核對單跑、換序及平行執行結果。來源：authored（JV-TS-007）。 |
+| 停用標記與失敗追蹤 | rules/stacks/java/common/testing-and-assertions.md#java-test-disabled-failures | error | 核對停用註解中的原因與追蹤項目，以及修改斷言的依據。來源：authored（JV-TS-008）。 |
