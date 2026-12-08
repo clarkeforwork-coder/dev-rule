@@ -69,6 +69,7 @@ import javax.xml.parsers.*;
 class Example {
     DocumentBuilder parser() throws ParserConfigurationException {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        // JDK 內建解析器只啟用安全處理時，仍接受 DOCTYPE 並可展開內部實體。
         factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
         return factory.newDocumentBuilder();
     }
@@ -171,7 +172,7 @@ class Example {
 
 依[輸入、輸出與反序列化](../../../quality/security.md#input-output-and-deserialization)執行。`ProcessBuilder` 的命令清單須以可信執行檔為首項，每個引數各占一項。禁止經 `sh -c`、`cmd /c` 或同類直譯器拼接不受信資料。目標程式支援時，可用 `--` 分隔選項與資料。Windows 會將清單重組為命令列，須依目標程式的解析規則驗證引數邊界；禁止以不受信引數執行 `.bat`／`.cmd` 批次檔。`Runtime.exec(String)` 會依空白切字，不得以自行加引號保存引數邊界。
 
-使用管線時須同步安排讀取或重新導向標準輸出與錯誤輸出，限制保留量；不再供應輸入時關閉子程序的標準輸入。禁止先無限等待子程序，再排空可能塞滿的管線。`waitFor(timeout, unit)` 回傳 `false` 時須終止並在期限內確認停止，必要時使用 `destroyForcibly()` 並處理仍未終止的結果。正常結束後依程式契約判讀結束碼。中斷與清理依[例外與資源管理](exceptions-and-resources.md#java-interruption)，期限依[等待期限與逾時處置](concurrency-and-async.md#java-deadline-budget)。 若命令會啟動其他程序，須另處理其生命週期；終止直接子程序不會連帶終止整棵程序樹。
+使用管線時須同步安排讀取或重新導向標準輸出與錯誤輸出，限制保留量；不再供應輸入時關閉子程序的標準輸入。禁止先無限等待子程序，再排空可能塞滿的管線。`waitFor(timeout, unit)` 回傳 `false` 時須終止並在期限內確認停止，必要時使用 `destroyForcibly()` 並處理仍未終止的結果。正常結束後依程式契約判讀結束碼。中斷與清理依[例外與資源管理](exceptions-and-resources.md#java-interruption)，期限依[等待期限與逾時處置](concurrency-and-async.md#java-deadline-budget)。若命令會啟動其他程序，須另處理其生命週期；終止直接子程序不會連帶終止整棵程序樹。
 
 **版本差異**
 
@@ -237,7 +238,7 @@ class Example {
 
 將不受信文字交給 `Pattern`／`Matcher` 前，須先依欄位契約檢查長度上限。檢視模式能否在接近相符的輸入上反覆回溯，避免巢狀且重疊的量詞或重複分支造成正規表示式阻斷服務（ReDoS）。預先編譯模式只節省編譯成本，無法限制比對時間。
 
-不受信的 pattern 不得直接傳給 `Pattern.compile`、`String.matches` 或其他接受正規表示式的 API。若輸入只代表字面文字，使用 `String.contains` 等字面 API，或將其以 `Pattern.quote` 處理後再嵌入受控模式。 若 `String.replaceAll` 或 `Matcher.appendReplacement` 的替換值是字面資料，須以 `Matcher.quoteReplacement` 處理，避免把美元符號或反斜線解讀為群組引用或跳脫。
+不受信的 pattern 不得直接傳給 `Pattern.compile`、`String.matches` 或其他接受正規表示式的 API。若輸入只代表字面文字，使用 `String.contains` 等字面 API，或將其以 `Pattern.quote` 處理後再嵌入受控模式。若 `String.replaceAll` 或 `Matcher.appendReplacement` 的替換值是字面資料，須以 `Matcher.quoteReplacement` 處理，避免把美元符號或反斜線解讀為群組引用或跳脫。
 
 功能契約必須接受使用者模式時，須依[例外核准](../../../workflow/rule-governance.md#exception-approval)限定模式語法、模式與輸入長度，以及編譯與比對的資源預算。採用有可驗證時間上界的引擎或語法子集，或隔離於可強制終止的程序；僅對呼叫端設定等待逾時無法保證比對停止。
 
@@ -271,7 +272,7 @@ class Example {
 
 ### 安全用途的亂數來源
 
-安全用途需要隨機值時，包括 token、密碼重設碼、隨機 nonce 與 salt，必須使用 `SecureRandom`。禁止使用 `Random`、`Math.random()`、`ThreadLocalRandom` 或 `SplittableRandom`。應讓提供者自行取得種子，不得以固定值、時間戳或其他可預測資料初始化安全亂數來源。輸出長度與允許猜測次數依用途決定。 Java 17 的 `RandomGenerator.getDefault()` 與透過 `RandomGeneratorFactory` 取得的一般亂數實作也不得用於安全用途。一般採用 `new SecureRandom()`；選用 `getInstanceStrong()` 前須確認用途與提供者，並評估熵來源阻塞對呼叫路徑的影響。
+安全用途需要隨機值時，包括 token、密碼重設碼、隨機 nonce 與 salt，必須使用 `SecureRandom`。禁止使用 `Random`、`Math.random()`、`ThreadLocalRandom` 或 `SplittableRandom`。應讓提供者自行取得種子，不得以固定值、時間戳或其他可預測資料初始化安全亂數來源。輸出長度與允許猜測次數依用途決定。Java 17 的 `RandomGenerator.getDefault()` 與透過 `RandomGeneratorFactory` 取得的一般亂數實作也不得用於安全用途。一般採用 `new SecureRandom()`；選用 `getInstanceStrong()` 前須確認用途與提供者，並評估熵來源阻塞對呼叫路徑的影響。
 
 **違反**
 
@@ -311,7 +312,7 @@ class Example {
 
 密碼學操作須透過 JCA／JCE 標準 API 使用核准的提供者。呼叫 `Cipher.getInstance` 須選擇完整的演算法規格，禁止依賴 `"AES"` 或 `"RSA"` 的提供者預設。對稱區塊密碼禁止 ECB 模式；禁止 DES 與 RC4（含 ARCFOUR）。RSA 加密須使用 OAEP，禁止 PKCS#1 v1.5 加密填充。標準名稱如 `RSA/ECB/OAEPWithSHA-256AndMGF1Padding` 的 ECB 是 RSA 命名慣例，不表示使用對稱區塊密碼的 ECB 模式。使用 OAEP 時須以 `OAEPParameterSpec` 明訂雙方同意的摘要與 MGF1 參數。此要求適用於加密填充，簽章另依簽章演算法規格。
 
-禁止以 MD5 或 SHA-1 提供需抗碰撞的摘要，例如數位簽章或憑證摘要。新設計不得採用 HMAC-SHA1；既有外部協定明定 HMAC-SHA1 的互通情境，須依[例外核准](../../../workflow/rule-governance.md#exception-approval)記錄範圍與退場條件。
+禁止以 MD5 或 SHA-1 提供需抗碰撞的摘要，例如數位簽章或憑證摘要。新設計不得採用 HMAC-MD5 或 HMAC-SHA1。既有外部協定明定其中一種演算法且必須互通時，須依[例外核准](../../../workflow/rule-governance.md#exception-approval)記錄範圍與退場條件。
 
 對稱加密須同時保護密文完整性，優先使用 AEAD，例如 `AES/GCM/NoPadding`。同一金鑰下，每次 GCM 加密必須使用不同 IV，配置須涵蓋多執行個體與重啟；使用隨機 IV 時須依每把金鑰的用量限制碰撞風險。GCM 預設採 12 位元組 IV 與 128 位元標籤。`GCMParameterSpec(tLen, iv)` 的 `tLen` 單位為位元，偏離上述長度須核對演算法規格、提供者與協定並記錄理由。解密須待 `doFinal` 成功驗證標籤後才可交付明文，禁止將 `CipherInputStream` 或分段 `update` 所得資料提前用於業務處理。[GCMParameterSpec API](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/crypto/spec/GCMParameterSpec.html)、[NIST SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final)
 
@@ -363,7 +364,7 @@ class Example {
 
 - Java 8：JDK 內建提供者可使用 AES-GCM，配置 IV 與標籤時沿用上述要求。（[Java 8 SunJCE 演算法](https://docs.oracle.com/javase/8/docs/technotes/guides/security/SunProviders.html)）
 - Java 11：SunJCE 自此版起也提供 AEAD 演算法 `ChaCha20-Poly1305`，同一金鑰下每次加密須使用唯一 nonce。（[JEP 329](https://openjdk.org/jeps/329)）
-- Java 17 起：依協定與提供者支援選擇上述 AEAD 演算法，仍須驗證標籤。
+- Java 17 起：SunJCE 對上述兩種 AEAD 演算法的支援與 Java 11 相同。
 
 ## 驗收要求
 

@@ -5741,7 +5741,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 信任來源、每個串流實際採用的過濾器與外層長度限制須沿資料流審查，僅辨識類別名稱無法判定。 來源：authored（JV-SC-001）。
+  note: 信任來源、每個串流實際採用的過濾器與外層長度限制須沿資料流審查，僅辨識類別名稱無法判定。來源：authored（JV-SC-001）。
   source:
   - authored
 - id: JV-SC-002
@@ -5758,7 +5758,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: JAXP 提供者、來源型別與 resolver 會改變解析結果，須經部署的解析與轉換入口測試。Find Security Bugs 僅列候選外掛。 來源：authored（JV-SC-002）。
+  note: JAXP 提供者、來源型別與 resolver 會改變解析結果，須經部署的解析與轉換入口測試。Find Security Bugs 僅列候選外掛。來源：authored（JV-SC-002）。
   source:
   - authored
 - id: JV-SC-003
@@ -5775,7 +5775,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 識別字可來自受控映射，須以實際 JDBC 路徑測試。SpotBugs 核心 SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING 與 SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE 僅為未啟用候選，無法證明輸入來源。 來源：authored（JV-SC-003）。
+  note: 識別字可來自受控映射，須以實際 JDBC 路徑測試。SpotBugs 核心 SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING 與 SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE 僅為未啟用候選，無法證明輸入來源。來源：authored（JV-SC-003）。
   source:
   - authored
 - id: JV-SC-004
@@ -5792,7 +5792,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 引數切分、選項與結束碼的語意取決於目標程式及平台，須核對命令契約與呼叫端處置。 來源：authored（JV-SC-004）。
+  note: 引數切分、選項與結束碼的語意取決於目標程式及平台，須核對命令契約與呼叫端處置。來源：authored（JV-SC-004）。
   source:
   - authored
 - id: JV-SC-005
@@ -5809,7 +5809,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 路徑判定受檔案系統、連結與目錄寫入權影響，須以部署支援的平台測試。 來源：authored（JV-SC-005）。
+  note: 路徑判定受檔案系統、連結與目錄寫入權影響，須以部署支援的平台測試。來源：authored（JV-SC-005）。
   source:
   - authored
 - id: JV-SC-006
@@ -5826,7 +5826,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 需依模式語法、輸入上限與實際引擎測試最不利輸入，僅見 Pattern.compile 呼叫不足以判定成本。 來源：authored（JV-SC-006）。
+  note: 需依模式語法、輸入上限與實際引擎測試最不利輸入，僅見 Pattern.compile 呼叫不足以判定成本。來源：authored（JV-SC-006）。
   source:
   - authored
 - id: JV-SC-007
@@ -5843,7 +5843,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 亂數是否用於憑據、安全來源是否被可預測種子覆寫，須追查實例建立與注入路徑。 來源：authored（JV-SC-007）。
+  note: 亂數是否用於憑據、安全來源是否被可預測種子覆寫，須追查實例建立與注入路徑。來源：authored（JV-SC-007）。
   source:
   - authored
 - id: JV-SC-008
@@ -5860,7 +5860,7 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 緩衝區所有權、隱含副本與診斷輸出的敏感程度須沿資料流審查。 來源：authored（JV-SC-008）。
+  note: 緩衝區所有權、隱含副本與診斷輸出的敏感程度須沿資料流審查。來源：authored（JV-SC-008）。
   source:
   - authored
 - id: JV-SC-009
@@ -5877,6 +5877,6 @@
   - 21
   status: manual
   false_positive_risk: low
-  note: 模式、金鑰用途與每把金鑰的 IV 配置須結合協定審查。未啟用候選有 PMD security/InsecureCryptoIv、security/HardCodedCryptoKey 與 Error Prone InsecureCipherMode；評估時須區分 RSA/OAEP 名稱與對稱 ECB。 來源：authored（JV-SC-009）。
+  note: 模式、金鑰用途與每把金鑰的 IV 配置須結合協定審查。未啟用候選有 PMD security/InsecureCryptoIv、security/HardCodedCryptoKey 與 Error Prone InsecureCipherMode；評估時須區分 RSA/OAEP 名稱與對稱 ECB。來源：authored（JV-SC-009）。
   source:
   - authored
