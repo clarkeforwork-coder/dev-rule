@@ -6,20 +6,20 @@
 
 | 項目 | 數量 |
 | --- | --- |
-| 文件數 | 15 |
-| 小節數 | 143 |
-| 映射筆數 | 308 |
+| 文件數 | 16 |
+| 小節數 | 152 |
+| 映射筆數 | 317 |
 | status：verified（筆） | 78 |
 | status：partial（筆） | 55 |
 | status：candidate（筆） | 35 |
-| status：manual（筆） | 140 |
+| status：manual（筆） | 149 |
 | tier：pre-commit（筆） | 111 |
 | tier：ci-compile（筆） | 28 |
 | tier：ci-bytecode（筆） | 16 |
 | tier：ci-arch（筆） | 3 |
 | tier：ci-build（筆） | 10 |
 | tier：test（筆） | 34 |
-| tier：manual（筆） | 106 |
+| tier：manual（筆） | 115 |
 | tool：pmd（筆） | 75 |
 | tool：checkstyle（筆） | 36 |
 | tool：javac（筆） | 12 |
@@ -30,10 +30,10 @@
 | tool：jdeprscan（筆） | 1 |
 | tool：maven-enforcer（筆） | 4 |
 | tool：gradle（筆） | 2 |
-| tool：none（筆） | 140 |
+| tool：none（筆） | 149 |
 | 本庫 PMD／Checkstyle／CI 工具 verified 小節數 | 48 |
 | CI 層未 verified（映射筆數；不計涵蓋率） | 41 |
-| 涵蓋率（verified 小節／全部小節） | 48／143 = 33.57% |
+| 涵蓋率（verified 小節／全部小節） | 48／152 = 31.58% |
 
 每小節只要有一筆本庫可重跑的 PMD／Checkstyle／CI 工具 verified 即計入分子，同小節多規則不重複計數；status／tier／tool 欄則按映射筆數計算。partial、candidate、manual 均不計分子；verified 不代表整個小節、所有版本或所有合法例外都已自動驗證。
 
@@ -313,6 +313,20 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 限定檢查抑制 | java-warning-suppression | error | manual | none：none（JV-RS-009） | manual | — |
 | 產生碼不擴大豁免 | java-generated-code | error | manual | none：none（JV-RS-010） | manual | — |
 | 驗證限制實際有效 | java-dynamic-verification | error | test | none：none（JV-RS-011） | manual | — |
+
+## security-sensitive-apis.md
+
+| 小節 | 錨點 | 等級 | tier | 工具與規則 | status | CI層候選 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 原生物件串流的信任邊界 | java-native-input | error | manual | none：none（JV-SC-001） | manual | — |
+| XML 解析與外部資源 | java-xml-factories | error | manual | none：none（JV-SC-002） | manual | — |
+| JDBC 查詢值與識別字 | java-jdbc-binding | error | manual | none：none（JV-SC-003） | manual | — |
+| 外部程式的參數與終止 | java-process-arguments | error | manual | none：none（JV-SC-004） | manual | — |
+| 路徑邊界、解壓與暫存檔 | java-file-containment | error | manual | none：none（JV-SC-005） | manual | — |
+| 正規表示式的回溯與輸入界線 | java-regex-input | error | manual | none：none（JV-SC-006） | manual | — |
+| 安全用途的亂數來源 | java-secure-random | error | manual | none：none（JV-SC-007） | manual | — |
+| 密碼緩衝區與驗證值比較 | java-secret-handling | error | manual | none：none（JV-SC-008） | manual | — |
+| 加密模式與密碼衍生 | java-crypto-selection | error | manual | none：none（JV-SC-009） | manual | — |
 
 ## states-and-results.md
 
@@ -1115,3 +1129,12 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 支援版本與主範例基線 | rules/stacks/java/common/version-policy.md#java-example-baseline | error | 版本差異不得改變要求是規範語意審查；範例 --release 可驗證語法/API 但不驗證需求等價；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 37 筆（JV-VP-027）。 |
 | 新版本納入與版本退場 | rules/stacks/java/common/version-policy.md#java-version-lifecycle | error | 納入與退場是影響盤點、工具鏈驗證及支援決策，不能僅依 JDK 最新版自動更新；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 38 筆（JV-VP-028）。 |
 | 版本差異索引 | rules/stacks/java/common/version-policy.md#java-version-differences-index | warn | 此為版本差異索引，需核對連結與摘要語意；不是新增 Java 靜態規則；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 39 筆（JV-VP-029）。 |
+| 原生物件串流的信任邊界 | rules/stacks/java/common/security-sensitive-apis.md#java-native-input | error | 核對不受信來源在建立串流前遭拒，受控資料可還原，契約外類別及超限的物件圖遭拒。 |
+| XML 解析與外部資源 | rules/stacks/java/common/security-sensitive-apis.md#java-xml-factories | error | 經實際解析、驗證與轉換入口處理含 DTD 及外部參照的測試資料，核對未載入實體、未讀取外部資源，且必要設定失敗時入口停止。Find Security Bugs 為未啟用的候選外掛。 |
+| JDBC 查詢值與識別字 | rules/stacks/java/common/security-sensitive-apis.md#java-jdbc-binding | error | 以含單引號的合法資料驗證查詢結果，並確認未知排序選項在送出 SQL 前遭拒。 |
+| 外部程式的參數與終止 | rules/stacks/java/common/security-sensitive-apis.md#java-process-arguments | error | 以含空白的合法引數核對邊界，並驗證輸出量大、逾時及非成功結束碼時的處置。 |
+| 路徑邊界、解壓與暫存檔 | rules/stacks/java/common/security-sensitive-apis.md#java-file-containment | error | 測試同前綴的相鄰目錄、絕對路徑、上層目錄與連結，確認每個解壓項目均受限，並檢查暫存檔建立時的權限。 |
+| 正規表示式的回溯與輸入界線 | rules/stacks/java/common/security-sensitive-apis.md#java-regex-input | error | 核對長度檢查先於比對，以含模式特殊字元的字面查詢及接近相符的上限長度資料驗證結果與耗時。 |
+| 安全用途的亂數來源 | rules/stacks/java/common/security-sensitive-apis.md#java-secure-random | error | 追查正式發碼與 salt 的產生路徑，核對亂數來源與初始化方式，避免以少量樣本未重複推論安全。 |
+| 密碼緩衝區與驗證值比較 | rules/stacks/java/common/security-sensitive-apis.md#java-secret-handling | error | 驗證成功與失敗後緩衝區均清除，檢查診斷輸出與固定長度驗證值的實際比較入口。 |
+| 加密模式與密碼衍生 | rules/stacks/java/common/security-sensitive-apis.md#java-crypto-selection | error | 核對 transformation、每把金鑰的 IV 配置與每筆密碼的 salt／成本，驗證標籤不符時不交付明文。PMD 7.29.0 的 security/InsecureCryptoIv 與 JDK 21 設定所用 Error Prone 2.52.0 的 InsecureCipherMode 均未啟用，僅列候選。 |
