@@ -11,7 +11,7 @@
 # status: verified 只保證本庫規範正反例形狀成功，語意仍由人工審查補足；partial 局部成功或已知漏報；candidate 未實證或失敗；manual 人工／待實作測試。
 # partial 的等級是命中後處置，不是涵蓋率承諾；原範例 0/N 仍須人工驗收，不能以零診斷宣告符合。
 # false_positive_risk: low / medium / high；note: 審查、例外、設定與證據限制。
-# source: 來源盤點 ID 的陣列；合併時保留全部來源。
+# source: 來源 ID 的陣列；盤點項目使用盤點 ID，撰寫規範時同步建立的映射使用 authored。合併時保留全部來源。
 # 縮寫表：
 # TG: types-and-generics
 # LS: lambda-and-stream
@@ -5734,35 +5734,50 @@
   tier: manual
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 核對不受信來源在建立串流前遭拒，受控資料可還原，契約外類別及超限的物件圖遭拒。
-  source: [security-sensitive-apis]
+  note: 信任來源、每個串流實際採用的過濾器與外層長度限制須沿資料流審查，僅辨識類別名稱無法判定。 來源：authored（JV-SC-001）。
+  source:
+  - authored
 - id: JV-SC-002
   rule: rules/stacks/java/common/security-sensitive-apis.md#java-xml-factories
   title: XML 解析與外部資源
   level: error
-  tier: manual
+  tier: test
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 經實際解析、驗證與轉換入口處理含 DTD 及外部參照的測試資料，核對未載入實體、未讀取外部資源，且必要設定失敗時入口停止。Find Security Bugs 為未啟用的候選外掛。
-  source: [security-sensitive-apis]
+  note: JAXP 提供者、來源型別與 resolver 會改變解析結果，須經部署的解析與轉換入口測試。Find Security Bugs 僅列候選外掛。 來源：authored（JV-SC-002）。
+  source:
+  - authored
 - id: JV-SC-003
   rule: rules/stacks/java/common/security-sensitive-apis.md#java-jdbc-binding
   title: JDBC 查詢值與識別字
   level: error
-  tier: manual
+  tier: test
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 以含單引號的合法資料驗證查詢結果，並確認未知排序選項在送出 SQL 前遭拒。
-  source: [security-sensitive-apis]
+  note: 識別字可來自受控映射，須以實際 JDBC 路徑測試。SpotBugs 核心 SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING 與 SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE 僅為未啟用候選，無法證明輸入來源。 來源：authored（JV-SC-003）。
+  source:
+  - authored
 - id: JV-SC-004
   rule: rules/stacks/java/common/security-sensitive-apis.md#java-process-arguments
   title: 外部程式的參數與終止
@@ -5770,35 +5785,50 @@
   tier: manual
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 以含空白的合法引數核對邊界，並驗證輸出量大、逾時及非成功結束碼時的處置。
-  source: [security-sensitive-apis]
+  note: 引數切分、選項與結束碼的語意取決於目標程式及平台，須核對命令契約與呼叫端處置。 來源：authored（JV-SC-004）。
+  source:
+  - authored
 - id: JV-SC-005
   rule: rules/stacks/java/common/security-sensitive-apis.md#java-file-containment
   title: 路徑邊界、解壓與暫存檔
   level: error
-  tier: manual
+  tier: test
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 測試同前綴的相鄰目錄、絕對路徑、上層目錄與連結，確認每個解壓項目均受限，並檢查暫存檔建立時的權限。
-  source: [security-sensitive-apis]
+  note: 路徑判定受檔案系統、連結與目錄寫入權影響，須以部署支援的平台測試。 來源：authored（JV-SC-005）。
+  source:
+  - authored
 - id: JV-SC-006
   rule: rules/stacks/java/common/security-sensitive-apis.md#java-regex-input
   title: 正規表示式的回溯與輸入界線
   level: error
-  tier: manual
+  tier: test
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 核對長度檢查先於比對，以含模式特殊字元的字面查詢及接近相符的上限長度資料驗證結果與耗時。
-  source: [security-sensitive-apis]
+  note: 需依模式語法、輸入上限與實際引擎測試最不利輸入，僅見 Pattern.compile 呼叫不足以判定成本。 來源：authored（JV-SC-006）。
+  source:
+  - authored
 - id: JV-SC-007
   rule: rules/stacks/java/common/security-sensitive-apis.md#java-secure-random
   title: 安全用途的亂數來源
@@ -5806,11 +5836,16 @@
   tier: manual
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 追查正式發碼與 salt 的產生路徑，核對亂數來源與初始化方式，避免以少量樣本未重複推論安全。
-  source: [security-sensitive-apis]
+  note: 亂數是否用於憑據、安全來源是否被可預測種子覆寫，須追查實例建立與注入路徑。 來源：authored（JV-SC-007）。
+  source:
+  - authored
 - id: JV-SC-008
   rule: rules/stacks/java/common/security-sensitive-apis.md#java-secret-handling
   title: 密碼緩衝區與驗證值比較
@@ -5818,11 +5853,16 @@
   tier: manual
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 驗證成功與失敗後緩衝區均清除，檢查診斷輸出與固定長度驗證值的實際比較入口。
-  source: [security-sensitive-apis]
+  note: 緩衝區所有權、隱含副本與診斷輸出的敏感程度須沿資料流審查。 來源：authored（JV-SC-008）。
+  source:
+  - authored
 - id: JV-SC-009
   rule: rules/stacks/java/common/security-sensitive-apis.md#java-crypto-selection
   title: 加密模式與密碼衍生
@@ -5830,8 +5870,13 @@
   tier: manual
   tool: none
   check: none
-  versions: [8, 11, 17, 21]
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
   status: manual
   false_positive_risk: low
-  note: 核對 transformation、每把金鑰的 IV 配置與每筆密碼的 salt／成本，驗證標籤不符時不交付明文。PMD 7.29.0 的 security/InsecureCryptoIv 與 JDK 21 設定所用 Error Prone 2.52.0 的 InsecureCipherMode 均未啟用，僅列候選。
-  source: [security-sensitive-apis]
+  note: 模式、金鑰用途與每把金鑰的 IV 配置須結合協定審查。未啟用候選有 PMD security/InsecureCryptoIv、security/HardCodedCryptoKey 與 Error Prone InsecureCipherMode；評估時須區分 RSA/OAEP 名稱與對稱 ECB。 來源：authored（JV-SC-009）。
+  source:
+  - authored

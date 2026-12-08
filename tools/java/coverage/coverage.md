@@ -18,8 +18,8 @@
 | tier：ci-bytecode（筆） | 16 |
 | tier：ci-arch（筆） | 3 |
 | tier：ci-build（筆） | 10 |
-| tier：test（筆） | 34 |
-| tier：manual（筆） | 115 |
+| tier：test（筆） | 38 |
+| tier：manual（筆） | 111 |
 | tool：pmd（筆） | 75 |
 | tool：checkstyle（筆） | 36 |
 | tool：javac（筆） | 12 |
@@ -319,11 +319,11 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 小節 | 錨點 | 等級 | tier | 工具與規則 | status | CI層候選 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 原生物件串流的信任邊界 | java-native-input | error | manual | none：none（JV-SC-001） | manual | — |
-| XML 解析與外部資源 | java-xml-factories | error | manual | none：none（JV-SC-002） | manual | — |
-| JDBC 查詢值與識別字 | java-jdbc-binding | error | manual | none：none（JV-SC-003） | manual | — |
+| XML 解析與外部資源 | java-xml-factories | error | test | none：none（JV-SC-002） | manual | — |
+| JDBC 查詢值與識別字 | java-jdbc-binding | error | test | none：none（JV-SC-003） | manual | — |
 | 外部程式的參數與終止 | java-process-arguments | error | manual | none：none（JV-SC-004） | manual | — |
-| 路徑邊界、解壓與暫存檔 | java-file-containment | error | manual | none：none（JV-SC-005） | manual | — |
-| 正規表示式的回溯與輸入界線 | java-regex-input | error | manual | none：none（JV-SC-006） | manual | — |
+| 路徑邊界、解壓與暫存檔 | java-file-containment | error | test | none：none（JV-SC-005） | manual | — |
+| 正規表示式的回溯與輸入界線 | java-regex-input | error | test | none：none（JV-SC-006） | manual | — |
 | 安全用途的亂數來源 | java-secure-random | error | manual | none：none（JV-SC-007） | manual | — |
 | 密碼緩衝區與驗證值比較 | java-secret-handling | error | manual | none：none（JV-SC-008） | manual | — |
 | 加密模式與密碼衍生 | java-crypto-selection | error | manual | none：none（JV-SC-009） | manual | — |
@@ -1016,6 +1016,10 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 執行版本驗證 | rules/stacks/java/common/version-policy.md#java-runtime-verification | error | 每個承諾執行環境均須跑啟動、依賴載入與關鍵功能；--release 編譯不替代執行；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 25 筆（JV-VP-006）。 |
 | 多模組版本要求 | rules/stacks/java/common/version-policy.md#java-module-versions | error | 逐模組與使用端驗證依賴、位元碼、JPMS 及 multi-release JAR 真正選取路徑；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 26 筆（JV-VP-007）。 |
 | 建置與驗證工具相容性 | rules/stacks/java/common/version-policy.md#java-toolchain-compatibility | error | 版本變更須驗證編譯、測試、分析、處理器與覆蓋率確實執行；本報告的執行期矩陣只是局部工具證據；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 34 筆（JV-VP-024）。 |
+| XML 解析與外部資源 | rules/stacks/java/common/security-sensitive-apis.md#java-xml-factories | error | JAXP 提供者、來源型別與 resolver 會改變解析結果，須經部署的解析與轉換入口測試。Find Security Bugs 僅列候選外掛。 來源：authored（JV-SC-002）。 |
+| JDBC 查詢值與識別字 | rules/stacks/java/common/security-sensitive-apis.md#java-jdbc-binding | error | 識別字可來自受控映射，須以實際 JDBC 路徑測試。SpotBugs 核心 SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING 與 SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE 僅為未啟用候選，無法證明輸入來源。 來源：authored（JV-SC-003）。 |
+| 路徑邊界、解壓與暫存檔 | rules/stacks/java/common/security-sensitive-apis.md#java-file-containment | error | 路徑判定受檔案系統、連結與目錄寫入權影響，須以部署支援的平台測試。 來源：authored（JV-SC-005）。 |
+| 正規表示式的回溯與輸入界線 | rules/stacks/java/common/security-sensitive-apis.md#java-regex-input | error | 需依模式語法、輸入上限與實際引擎測試最不利輸入，僅見 Pattern.compile 呼叫不足以判定成本。 來源：authored（JV-SC-006）。 |
 
 ## 工具未涵蓋的必要內容清單（人工審查）
 
@@ -1129,12 +1133,8 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 支援版本與主範例基線 | rules/stacks/java/common/version-policy.md#java-example-baseline | error | 版本差異不得改變要求是規範語意審查；範例 --release 可驗證語法/API 但不驗證需求等價；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 37 筆（JV-VP-027）。 |
 | 新版本納入與版本退場 | rules/stacks/java/common/version-policy.md#java-version-lifecycle | error | 納入與退場是影響盤點、工具鏈驗證及支援決策，不能僅依 JDK 最新版自動更新；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 38 筆（JV-VP-028）。 |
 | 版本差異索引 | rules/stacks/java/common/version-policy.md#java-version-differences-index | warn | 此為版本差異索引，需核對連結與摘要語意；不是新增 Java 靜態規則；未宣稱執行完整驗收；verified 為不適用。 來源：inventory-inv-codex-b.yml 第 39 筆（JV-VP-029）。 |
-| 原生物件串流的信任邊界 | rules/stacks/java/common/security-sensitive-apis.md#java-native-input | error | 核對不受信來源在建立串流前遭拒，受控資料可還原，契約外類別及超限的物件圖遭拒。 |
-| XML 解析與外部資源 | rules/stacks/java/common/security-sensitive-apis.md#java-xml-factories | error | 經實際解析、驗證與轉換入口處理含 DTD 及外部參照的測試資料，核對未載入實體、未讀取外部資源，且必要設定失敗時入口停止。Find Security Bugs 為未啟用的候選外掛。 |
-| JDBC 查詢值與識別字 | rules/stacks/java/common/security-sensitive-apis.md#java-jdbc-binding | error | 以含單引號的合法資料驗證查詢結果，並確認未知排序選項在送出 SQL 前遭拒。 |
-| 外部程式的參數與終止 | rules/stacks/java/common/security-sensitive-apis.md#java-process-arguments | error | 以含空白的合法引數核對邊界，並驗證輸出量大、逾時及非成功結束碼時的處置。 |
-| 路徑邊界、解壓與暫存檔 | rules/stacks/java/common/security-sensitive-apis.md#java-file-containment | error | 測試同前綴的相鄰目錄、絕對路徑、上層目錄與連結，確認每個解壓項目均受限，並檢查暫存檔建立時的權限。 |
-| 正規表示式的回溯與輸入界線 | rules/stacks/java/common/security-sensitive-apis.md#java-regex-input | error | 核對長度檢查先於比對，以含模式特殊字元的字面查詢及接近相符的上限長度資料驗證結果與耗時。 |
-| 安全用途的亂數來源 | rules/stacks/java/common/security-sensitive-apis.md#java-secure-random | error | 追查正式發碼與 salt 的產生路徑，核對亂數來源與初始化方式，避免以少量樣本未重複推論安全。 |
-| 密碼緩衝區與驗證值比較 | rules/stacks/java/common/security-sensitive-apis.md#java-secret-handling | error | 驗證成功與失敗後緩衝區均清除，檢查診斷輸出與固定長度驗證值的實際比較入口。 |
-| 加密模式與密碼衍生 | rules/stacks/java/common/security-sensitive-apis.md#java-crypto-selection | error | 核對 transformation、每把金鑰的 IV 配置與每筆密碼的 salt／成本，驗證標籤不符時不交付明文。PMD 7.29.0 的 security/InsecureCryptoIv 與 JDK 21 設定所用 Error Prone 2.52.0 的 InsecureCipherMode 均未啟用，僅列候選。 |
+| 原生物件串流的信任邊界 | rules/stacks/java/common/security-sensitive-apis.md#java-native-input | error | 信任來源、每個串流實際採用的過濾器與外層長度限制須沿資料流審查，僅辨識類別名稱無法判定。 來源：authored（JV-SC-001）。 |
+| 外部程式的參數與終止 | rules/stacks/java/common/security-sensitive-apis.md#java-process-arguments | error | 引數切分、選項與結束碼的語意取決於目標程式及平台，須核對命令契約與呼叫端處置。 來源：authored（JV-SC-004）。 |
+| 安全用途的亂數來源 | rules/stacks/java/common/security-sensitive-apis.md#java-secure-random | error | 亂數是否用於憑據、安全來源是否被可預測種子覆寫，須追查實例建立與注入路徑。 來源：authored（JV-SC-007）。 |
+| 密碼緩衝區與驗證值比較 | rules/stacks/java/common/security-sensitive-apis.md#java-secret-handling | error | 緩衝區所有權、隱含副本與診斷輸出的敏感程度須沿資料流審查。 來源：authored（JV-SC-008）。 |
+| 加密模式與密碼衍生 | rules/stacks/java/common/security-sensitive-apis.md#java-crypto-selection | error | 模式、金鑰用途與每把金鑰的 IV 配置須結合協定審查。未啟用候選有 PMD security/InsecureCryptoIv、security/HardCodedCryptoKey 與 Error Prone InsecureCipherMode；評估時須區分 RSA/OAEP 名稱與對稱 ECB。 來源：authored（JV-SC-009）。 |
