@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 # 一次性匯入的可重現紀錄；來源目錄由參數指定，來源檔不修改。
+# 首版匯入已凍結。重跑會整檔覆寫 rule-map.yml 並刪除後續建立的映射；僅於首版獨立副本重現盤點。
 require 'yaml'
 require 'digest'
 ROOT = File.expand_path('../../..', __dir__)
