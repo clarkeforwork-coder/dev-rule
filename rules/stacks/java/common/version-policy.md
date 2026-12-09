@@ -315,6 +315,8 @@ Java 版本變更須評估參與編譯、測試、分析及產物處理的工具
 | security-sensitive-apis.md | [原生物件串流的信任邊界](security-sensitive-apis.md#java-native-input) | 8、11、17、21 | 區分 8u121 過濾設定、標準串流過濾 API 與依脈絡選擇的過濾器工廠。 |
 | security-sensitive-apis.md | [外部程式的參數與終止](security-sensitive-apis.md#java-process-arguments) | 8、11、17、21 | 區分丟棄程序輸出與列舉後代程序可用的 API。 |
 | security-sensitive-apis.md | [加密模式與密碼衍生](security-sensitive-apis.md#java-crypto-selection) | 8、11、17、21 | SunJCE 自 Java 11 起另提供 ChaCha20-Poly1305。 |
+| testing-and-assertions.md | [測試框架與案例發現](testing-and-assertions.md#java-test-framework) | 8、11、17、21 | JUnit 5 自 Java 8 起可執行；JUnit 6 需要 Java 17，遷移時須考量 Vintage 已棄用。 |
+| testing-and-assertions.md | [具名參數案例與邊界值](testing-and-assertions.md#java-test-parameterized-cases) | 8、11、17、21 | 舊版以 final 類別承載案例，新版可用 record 與型別模式；Java 21 可用模式 switch 核對封閉結果分支。 |
 
 ## 驗收要求
 

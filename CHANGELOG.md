@@ -21,6 +21,7 @@
 ### 新增
 
 - 新增 [Java 安全敏感 API](rules/stacks/java/common/security-sensitive-apis.md)，涵蓋反序列化、XML、JDBC、外部程序、檔案、正規表示式、亂數、機密與密碼學，並列出九項人工審查映射。
+- 新增 Java 測試與斷言規範，明訂 JUnit 選用、具體斷言、參數化案例與替身界線，以及可重現執行和停用追蹤要求。
 
 - 完成 Java CI 層：四版 javac／Error Prone、SpotBugs、ArchUnit、jdeps／jdeprscan、Enforcer／Gradle 依賴限制、整合 Maven／Gradle 片段與固定 revision 的可重用 workflow；新增精確 PMD／Checkstyle 基準、可重跑正反例與端到端驗收，涵蓋率提升至 48／143 小節（33.57%）。
 

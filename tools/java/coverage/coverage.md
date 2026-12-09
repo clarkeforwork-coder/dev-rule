@@ -6,20 +6,20 @@
 
 | 項目 | 數量 |
 | --- | --- |
-| 文件數 | 16 |
-| 小節數 | 152 |
-| 映射筆數 | 317 |
+| 文件數 | 17 |
+| 小節數 | 160 |
+| 映射筆數 | 325 |
 | status：verified（筆） | 78 |
 | status：partial（筆） | 55 |
 | status：candidate（筆） | 35 |
-| status：manual（筆） | 149 |
+| status：manual（筆） | 157 |
 | tier：pre-commit（筆） | 111 |
 | tier：ci-compile（筆） | 28 |
 | tier：ci-bytecode（筆） | 16 |
 | tier：ci-arch（筆） | 3 |
 | tier：ci-build（筆） | 10 |
 | tier：test（筆） | 38 |
-| tier：manual（筆） | 111 |
+| tier：manual（筆） | 119 |
 | tool：pmd（筆） | 75 |
 | tool：checkstyle（筆） | 36 |
 | tool：javac（筆） | 12 |
@@ -30,10 +30,10 @@
 | tool：jdeprscan（筆） | 1 |
 | tool：maven-enforcer（筆） | 4 |
 | tool：gradle（筆） | 2 |
-| tool：none（筆） | 149 |
+| tool：none（筆） | 157 |
 | 本庫 PMD／Checkstyle／CI 工具 verified 小節數 | 48 |
 | CI 層未 verified（映射筆數；不計涵蓋率） | 41 |
-| 涵蓋率（verified 小節／全部小節） | 48／152 = 31.58% |
+| 涵蓋率（verified 小節／全部小節） | 48／160 = 30.00% |
 
 每小節只要有一筆本庫可重跑的 PMD／Checkstyle／CI 工具 verified 即計入分子，同小節多規則不重複計數；status／tier／tool 欄則按映射筆數計算。partial、candidate、manual 均不計分子；verified 不代表整個小節、所有版本或所有合法例外都已自動驗證。
 
@@ -345,6 +345,19 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 穩定的外部代碼 | java-stable-external-codes | error | manual | none：none（JV-SR-011） | manual | — |
 | 封閉或允許擴充 | java-model-extensibility | error | manual | none：none（JV-SR-012） | manual | — |
 | 模型驗收 | java-model-acceptance | error | test | none：none（JV-SR-013） | manual | — |
+
+## testing-and-assertions.md
+
+| 小節 | 錨點 | 等級 | tier | 工具與規則 | status | CI層候選 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 測試框架與案例發現 | java-test-framework | error | manual | none：none（JV-TS-001） | manual | — |
+| 以具體斷言比對結果 | java-test-value-assertions | error | manual | none：none（JV-TS-002） | manual | — |
+| 限定拋出例外的操作與型別 | java-test-exception-assertions | error | manual | none：none（JV-TS-003） | manual | — |
+| 具名參數案例與邊界值 | java-test-parameterized-cases | error | manual | none：none（JV-TS-004） | manual | — |
+| 替身邊界與互動驗證 | java-test-doubles | error | manual | none：none（JV-TS-005） | manual | — |
+| 控制時間、亂數與非同步完成 | java-test-controlled-execution | error | manual | none：none（JV-TS-006） | manual | — |
+| 隔離案例狀態與執行順序 | java-test-state-isolation | error | manual | none：none（JV-TS-007） | manual | — |
+| 停用標記與失敗追蹤 | java-test-disabled-failures | error | manual | none：none（JV-TS-008） | manual | — |
 
 ## types-and-generics.md
 
@@ -1138,3 +1151,11 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 安全用途的亂數來源 | rules/stacks/java/common/security-sensitive-apis.md#java-secure-random | error | 亂數是否用於憑據、安全來源是否被可預測種子覆寫，須追查實例建立與注入路徑。來源：authored（JV-SC-007）。 |
 | 密碼緩衝區與驗證值比較 | rules/stacks/java/common/security-sensitive-apis.md#java-secret-handling | error | 緩衝區所有權、隱含副本與診斷輸出的敏感程度須沿資料流審查。來源：authored（JV-SC-008）。 |
 | 加密模式與密碼衍生 | rules/stacks/java/common/security-sensitive-apis.md#java-crypto-selection | error | 模式、金鑰用途與每把金鑰的 IV 配置須結合協定審查。未啟用候選有 PMD security/InsecureCryptoIv、security/HardCodedCryptoKey 與 Error Prone InsecureCipherMode；評估時須區分 RSA/OAEP 名稱與對稱 ECB。來源：authored（JV-SC-009）。 |
+| 測試框架與案例發現 | rules/stacks/java/common/testing-and-assertions.md#java-test-framework | error | 核對模組報告。Maven 的 dev-rule-junit-provider 會拒絕混用時缺少 Vintage 的依賴組合；Error Prone 的 JUnit4TestNotRun、JUnit4SetUpNotRun、JUnit4TearDownNotRun、JUnit4ClassAnnotationNonStatic 為未啟用候選。來源：authored（JV-TS-001）。 |
+| 以具體斷言比對結果 | rules/stacks/java/common/testing-and-assertions.md#java-test-value-assertions | error | PMD 7.29.0 的 SimplifiableTestAssertion、UnitTestShouldIncludeAssert 為未啟用候選；預期值與比較語意仍須人工核對。來源：authored（JV-TS-002）。 |
+| 限定拋出例外的操作與型別 | rules/stacks/java/common/testing-and-assertions.md#java-test-exception-assertions | error | 核對目標操作、型別、訊息及原因。Error Prone 的 AssertThrowsMultipleStatements、TestExceptionChecker、MissingFail 與 AssertionFailureIgnored 為未啟用候選。來源：authored（JV-TS-003）。 |
+| 具名參數案例與邊界值 | rules/stacks/java/common/testing-and-assertions.md#java-test-parameterized-cases | error | 逐列核對邊界與獨立預期值，從顯示名稱辨識失敗資料。來源：authored（JV-TS-004）。 |
+| 替身邊界與互動驗證 | rules/stacks/java/common/testing-and-assertions.md#java-test-doubles | error | 核對替身是否位於依賴邊界，以及受驗互動是否為公開契約。來源：authored（JV-TS-005）。 |
+| 控制時間、亂數與非同步完成 | rules/stacks/java/common/testing-and-assertions.md#java-test-controlled-execution | error | 時鐘、可重播種子、工作結果及逾時失敗路徑須人工核對；固定睡眠的 PMD 規則 custom:NoFixedSleepInConcurrencyTest 已在主要小節 JV-CA-015 驗證。來源：authored（JV-TS-006）。 |
+| 隔離案例狀態與執行順序 | rules/stacks/java/common/testing-and-assertions.md#java-test-state-isolation | error | 檢查可變欄位、JVM 全域設定的還原及資源鎖，核對單跑、換序及平行執行結果。來源：authored（JV-TS-007）。 |
+| 停用標記與失敗追蹤 | rules/stacks/java/common/testing-and-assertions.md#java-test-disabled-failures | error | 核對停用註解中的原因與追蹤項目，以及修改斷言的依據。來源：authored（JV-TS-008）。 |

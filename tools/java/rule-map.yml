@@ -29,6 +29,7 @@
 # RS: reflection-and-suppression
 # VP: version-policy
 # SC: security-sensitive-apis
+# TS: testing-and-assertions
 ---
 - id: JV-TG-001
   rule: rules/stacks/java/common/types-and-generics.md#java-explicit-types
@@ -5878,5 +5879,141 @@
   status: manual
   false_positive_risk: low
   note: 模式、金鑰用途與每把金鑰的 IV 配置須結合協定審查。未啟用候選有 PMD security/InsecureCryptoIv、security/HardCodedCryptoKey 與 Error Prone InsecureCipherMode；評估時須區分 RSA/OAEP 名稱與對稱 ECB。來源：authored（JV-SC-009）。
+  source:
+  - authored
+- id: JV-TS-001
+  rule: rules/stacks/java/common/testing-and-assertions.md#java-test-framework
+  title: 測試框架與案例發現
+  level: error
+  tier: manual
+  tool: none
+  check: none
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
+  status: manual
+  false_positive_risk: low
+  note: 核對模組報告。Maven 的 dev-rule-junit-provider 會拒絕混用時缺少 Vintage 的依賴組合；Error Prone 的 JUnit4TestNotRun、JUnit4SetUpNotRun、JUnit4TearDownNotRun、JUnit4ClassAnnotationNonStatic 為未啟用候選。來源：authored（JV-TS-001）。
+  source:
+  - authored
+- id: JV-TS-002
+  rule: rules/stacks/java/common/testing-and-assertions.md#java-test-value-assertions
+  title: 以具體斷言比對結果
+  level: error
+  tier: manual
+  tool: none
+  check: none
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
+  status: manual
+  false_positive_risk: low
+  note: PMD 7.29.0 的 SimplifiableTestAssertion、UnitTestShouldIncludeAssert 為未啟用候選；預期值與比較語意仍須人工核對。來源：authored（JV-TS-002）。
+  source:
+  - authored
+- id: JV-TS-003
+  rule: rules/stacks/java/common/testing-and-assertions.md#java-test-exception-assertions
+  title: 限定拋出例外的操作與型別
+  level: error
+  tier: manual
+  tool: none
+  check: none
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
+  status: manual
+  false_positive_risk: low
+  note: 核對目標操作、型別、訊息及原因。Error Prone 的 AssertThrowsMultipleStatements、TestExceptionChecker、MissingFail 與 AssertionFailureIgnored 為未啟用候選。來源：authored（JV-TS-003）。
+  source:
+  - authored
+- id: JV-TS-004
+  rule: rules/stacks/java/common/testing-and-assertions.md#java-test-parameterized-cases
+  title: 具名參數案例與邊界值
+  level: error
+  tier: manual
+  tool: none
+  check: none
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
+  status: manual
+  false_positive_risk: low
+  note: 逐列核對邊界與獨立預期值，從顯示名稱辨識失敗資料。來源：authored（JV-TS-004）。
+  source:
+  - authored
+- id: JV-TS-005
+  rule: rules/stacks/java/common/testing-and-assertions.md#java-test-doubles
+  title: 替身邊界與互動驗證
+  level: error
+  tier: manual
+  tool: none
+  check: none
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
+  status: manual
+  false_positive_risk: low
+  note: 核對替身是否位於依賴邊界，以及受驗互動是否為公開契約。來源：authored（JV-TS-005）。
+  source:
+  - authored
+- id: JV-TS-006
+  rule: rules/stacks/java/common/testing-and-assertions.md#java-test-controlled-execution
+  title: 控制時間、亂數與非同步完成
+  level: error
+  tier: manual
+  tool: none
+  check: none
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
+  status: manual
+  false_positive_risk: low
+  note: 時鐘、可重播種子、工作結果及逾時失敗路徑須人工核對；固定睡眠的 PMD 規則 custom:NoFixedSleepInConcurrencyTest 已在主要小節 JV-CA-015 驗證。來源：authored（JV-TS-006）。
+  source:
+  - authored
+- id: JV-TS-007
+  rule: rules/stacks/java/common/testing-and-assertions.md#java-test-state-isolation
+  title: 隔離案例狀態與執行順序
+  level: error
+  tier: manual
+  tool: none
+  check: none
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
+  status: manual
+  false_positive_risk: low
+  note: 檢查可變欄位、JVM 全域設定的還原及資源鎖，核對單跑、換序及平行執行結果。來源：authored（JV-TS-007）。
+  source:
+  - authored
+- id: JV-TS-008
+  rule: rules/stacks/java/common/testing-and-assertions.md#java-test-disabled-failures
+  title: 停用標記與失敗追蹤
+  level: error
+  tier: manual
+  tool: none
+  check: none
+  versions:
+  - 8
+  - 11
+  - 17
+  - 21
+  status: manual
+  false_positive_risk: low
+  note: 核對停用註解中的原因與追蹤項目，以及修改斷言的依據。來源：authored（JV-TS-008）。
   source:
   - authored
