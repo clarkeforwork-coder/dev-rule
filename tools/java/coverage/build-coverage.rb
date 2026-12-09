@@ -8,7 +8,7 @@ OUTPUT = ROOT.join('tools/java/coverage/coverage.md')
 STATUSES = %w[verified partial candidate manual].freeze
 TIERS = %w[pre-commit ci-compile ci-bytecode ci-arch ci-build test manual].freeze
 TOOLS = %w[pmd checkstyle javac errorprone spotbugs archunit jdeps jdeprscan maven-enforcer gradle none].freeze
-CODES = %w[TG LS NP CC NO VO SR BM CO ER EH ND CA RS VP].zip(%w[types-and-generics lambda-and-stream naming-packages-docs classes-and-construction null-and-optional value-objects states-and-results boundary-mapping collections-and-ownership exceptions-and-resources equality-hashing-ordering numbers-dates-text concurrency-and-async reflection-and-suppression version-policy]).to_h.freeze
+CODES = %w[TG LS NP CC NO VO SR BM CO ER EH ND CA RS VP SC].zip(%w[types-and-generics lambda-and-stream naming-packages-docs classes-and-construction null-and-optional value-objects states-and-results boundary-mapping collections-and-ownership exceptions-and-resources equality-hashing-ordering numbers-dates-text concurrency-and-async reflection-and-suppression version-policy security-sensitive-apis]).to_h.freeze
 FIELDS = %w[id rule title level tier tool check versions status false_positive_risk note source].freeze
 
 def cell(value)
@@ -56,7 +56,7 @@ rows.each_with_index do |r,i|
   versions = r['versions']
   errors << "#{id} versions 錯誤" unless versions.is_a?(Array) && !versions.empty? && (versions-[8,11,17,21]).empty? && versions == versions.uniq.sort
   source = r['source']
-  errors << "#{id} source 錯誤" unless source.is_a?(Array) && !source.empty? && (source-%w[inv-claude-a inv-codex-a inv-claude-b inv-codex-b]).empty? && source.uniq == source
+  errors << "#{id} source 錯誤" unless source.is_a?(Array) && !source.empty? && (source-%w[inv-claude-a inv-codex-a inv-claude-b inv-codex-b authored]).empty? && source.uniq == source
   errors << "#{id} note 空白" unless r['note'].is_a?(String) && !r['note'].strip.empty?
   check = r['check'].to_s
   errors << "#{id} check 空白" if check.empty?

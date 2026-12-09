@@ -145,7 +145,7 @@ sh vendor/dev-rule/tools/java/baseline/run.sh rekey \
 
 ## 涵蓋率與驗證
 
-15 份文件、143 個小節、308 筆映射：verified 78、partial 55、candidate 35、manual 140。本庫可重跑的 pre-commit 與 CI 工具 verified 小節合計 **48／143＝33.57%**，同小節不重複計數。CI 共 57 筆，其中 16 筆 verified、41 筆未 verified；manual 包含 test 34 筆與人工審查 106 筆。verified 必須原規範違反被抓、符合不誤報；合成啟動測試不提升涵蓋率，實證平台與限制保留於 note。完整[涵蓋率總表](coverage/coverage.md)由 rule-map 產生。
+16 份文件、152 個小節、317 筆映射：verified 78、partial 55、candidate 35、manual 149。本庫可重跑的 pre-commit 與 CI 工具 verified 小節合計 **48／152＝31.58%**，同小節不重複計數。CI 共 57 筆，其中 16 筆 verified、41 筆未 verified；manual 包含 test 38 筆與人工審查 111 筆。verified 必須原規範違反被抓、符合不誤報；合成啟動測試不提升涵蓋率，實證平台與限制保留於 note。完整[涵蓋率總表](coverage/coverage.md)由 rule-map 產生。
 
 ```sh
 ruby tools/java/pmd/build-rulesets.rb

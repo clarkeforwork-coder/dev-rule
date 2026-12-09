@@ -230,7 +230,7 @@ class RulesCheck
     end
     counts = paragraphs.values.flatten(1).each_with_object(Hash.new(0)) { |(text, _), counts| counts[text] += 1 }
     canonical = counts.keys.max_by { |text| counts[text] }
-    report('rules/stacks/java/common', 0, 'template', "預期 15 份 Java 主題文件，實際 #{@java.size} 份") unless @java.size == 15
+    report('rules/stacks/java/common', 0, 'template', "預期 16 份 Java 主題文件，實際 #{@java.size} 份") unless @java.size == 16
     paragraphs.each do |file, matches|
       if matches.size != 1
         report(file, matches.first&.last || 0, 'template', "Java 驗收樣板段落須恰有一份，目前 #{matches.size} 份")

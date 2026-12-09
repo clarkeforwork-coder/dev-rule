@@ -312,6 +312,9 @@ Java 版本變更須評估參與編譯、測試、分析及產物處理的工具
 | naming-packages-docs.md | [補足契約資訊](naming-packages-docs.md#java-javadoc-contract) | 8、11、21 | 舊版以嚴格解碼實作整檔讀取，新版以 readString 與 snippet 保留契約說明。 |
 | naming-packages-docs.md | [重新命名與搬移的影響](naming-packages-docs.md#java-rename-impact) | 11、17、21 | 搬移時核對模組與服務配置，遷移 yield 呼叫仍維持名稱相容性。 |
 | naming-packages-docs.md | [形式與語意分別驗收](naming-packages-docs.md#java-document-verification) | 8、11、17、21 | code 與 snippet 的文件產生結果不等同範例的編譯與語意驗證。 |
+| security-sensitive-apis.md | [原生物件串流的信任邊界](security-sensitive-apis.md#java-native-input) | 8、11、17、21 | 區分 8u121 過濾設定、標準串流過濾 API 與依脈絡選擇的過濾器工廠。 |
+| security-sensitive-apis.md | [外部程式的參數與終止](security-sensitive-apis.md#java-process-arguments) | 8、11、17、21 | 區分丟棄程序輸出與列舉後代程序可用的 API。 |
+| security-sensitive-apis.md | [加密模式與密碼衍生](security-sensitive-apis.md#java-crypto-selection) | 8、11、17、21 | SunJCE 自 Java 11 起另提供 ChaCha20-Poly1305。 |
 
 ## 驗收要求
 

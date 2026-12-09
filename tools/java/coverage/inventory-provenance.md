@@ -2,6 +2,8 @@
 
 日期：2026-11-11。原始盤點是首版研究輸入，未隨庫保存；其暫存結果不是本庫可重跑證據。rule-map 每筆 note 以盤點檔名、原始筆序與目前穩定 ID 追溯，小節有多條候選時列出相關筆序；本庫驗收以 tests 與 fixtures 為準。
 
+新規範撰寫時同步建立、沒有獨立盤點的映射使用來源 ID `authored`。其 note 以 `authored` 與穩定規則 ID 標記來源，變更可由 Git 歷史追溯。`authored` 僅表示來源，工具驗證程度仍依 status 與可重跑證據判定。
+
 | 盤點檔名 | 筆數 | SHA-256 |
 | --- | --- | --- |
 | inventory-inv-claude-a.yml | 89 | `fb2cce6950aba3b9e01dcc03ed0926e3221d4cc9a6b021e150b2735516b2bb7a` |
