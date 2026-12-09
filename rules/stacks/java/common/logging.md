@@ -10,9 +10,11 @@
 
 ### 單一門面與類別 Logger
 
-專案須選定一致的日誌入口，例如 SLF4J 或 JDK 的 `System.Logger`。同一模組不得混用多種 API 直接寫診斷日誌。Logger 欄位須宣告為 `private static final`，以宣告類別的完整名稱取得，例如 SLF4J 使用 `LoggerFactory.getLogger(OrderJob.class)`。函式庫只依賴所選 API；不得在發布的相依項或產物綁定具體日誌實作，提供者由應用程式選定。
+專案須選定一致的日誌入口，例如 SLF4J 或 JDK 的 `System.Logger`。同一模組不得混用多種 API 直接寫診斷日誌。類別的診斷 Logger 須宣告為 `private static final`，以宣告類別的完整名稱取得，例如 SLF4J 使用 `LoggerFactory.getLogger(OrderJob.class)`。產生器產出的等價欄位同樣符合要求。介面的診斷輸出由實作或持有 Logger 的巢狀類別負責；專案明訂的專用通道可用固定名稱，須集中宣告。函式庫只依賴所選 API；不得在發布的相依項或產物綁定具體日誌實作，提供者由應用程式選定。
 
-禁止以 `System.out`、`System.err` 或 `Throwable.printStackTrace()` 直接寫診斷資訊。CLI 依命令契約輸出的正常結果可使用標準輸出。
+應用程式須將實際相依套件使用的日誌 API 導向選定的後端。需要橋接時，須確認事件只轉送一次，禁止同時配置方向相反的橋接器。SLF4J 1.x 使用綁定，2.x 透過 `ServiceLoader` 尋找提供者；只有舊綁定時，2.x 可能退回無輸出的 NOP。發布時須確認只有一個與 API 相容的提供者或綁定。（[SLF4J 手冊](https://www.slf4j.org/manual.html)、[橋接方向](https://www.slf4j.org/legacy.html)）
+
+禁止以 `System.out`、`System.err` 或 `Throwable.printStackTrace()` 直接寫診斷資訊。CLI 可依命令契約將結果寫至 stdout、將用法錯誤或失敗摘要寫至 stderr。啟動或關閉期間若日誌入口不可用，只可向 stderr 寫出最小必要且安全的故障摘要。測試或示範可產生、擷取其契約所需的輸出；受測程式的診斷仍須經日誌入口。
 
 **違反**
 
@@ -58,9 +60,9 @@ class OrderJob {
 
 ### 佔位符與延遲求值
 
-訊息含變動資料時，須使用固定模板與所選 API 的佔位符，禁止在呼叫處串接字串。SLF4J 的每個 `{}` 須依序對應一個格式參數；JDK 的編號佔位符如 `{0}`、`{1}` 須對應有效參數索引，且不得多傳未引用的參數。用於記錄堆疊的例外另傳，不列入格式參數。
+傳入格式參數時須使用固定模板與所選 API 的佔位符，禁止在呼叫處預先串接字串。若多載只接受完整訊息與例外，可在訊息 Supplier 內以固定文字及安全欄位組成訊息。SLF4J 的每個 `{}` 須依序對應一個格式參數；JDK 的編號佔位符如 `{0}`、`{1}` 須對應有效參數索引，且不得多傳未引用的參數。用於記錄堆疊的例外另傳，不列入格式參數。採用 `MessageFormat` 的 JDK 輸出端以單引號界定引用文字；要顯示單引號須寫成 `''`。需要跨地區一致的識別碼或計數時，須傳入已按契約轉為字串的值，避免預設數字格式改寫內容。（[MessageFormat](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/MessageFormat.html)）
 
-Java 在呼叫前即求出一般引數的值。昂貴的診斷計算須放在同層級的啟用判斷內，或透過 API 支援的 `Supplier` 多載延遲執行；將 lambda 當作一般格式參數無法取得這項保證。訊息、參數及 Supplier 均不得呼叫會修改業務狀態或消耗輸入的方法。
+Java 在呼叫前即求出一般引數的值。昂貴的診斷計算須放在同層級的啟用判斷內，或透過 API 支援的 `Supplier` 多載延遲執行；將 lambda 當作一般格式參數無法取得這項保證。SLF4J 1.x 須用對應的層級判斷（如 `isDebugEnabled()`）包住昂貴計算；2.x 亦可用 `atDebug().addArgument(supplier).log("batch.detail={}")` 延遲取值。訊息、參數及 Supplier 均不得呼叫會修改業務狀態或消耗輸入的方法。
 
 **違反**
 
@@ -82,7 +84,7 @@ class BatchLog {
 
     void summarize(List<String> batch) {
         if (LOG.isLoggable(System.Logger.Level.DEBUG)) {
-            LOG.log(System.Logger.Level.DEBUG, "batch.distinct={0}", batch.stream().distinct().count());
+            LOG.log(System.Logger.Level.DEBUG, "batch.distinct={0}", Long.toString(batch.stream().distinct().count()));
         }
     }
 }
@@ -94,9 +96,9 @@ class BatchLog {
 
 ### 記錄例外與保留堆疊
 
-同一故障須由能判定操作結果的邊界記錄一次。內層決定向上拋出時不得先記錄同一例外；捕捉範圍與原因鏈依[例外與資源管理](exceptions-and-resources.md#java-catch-scope)，遇到 `InterruptedException` 須依[保留中斷意圖](exceptions-and-resources.md#java-interruption)處理。
+記錄位置依[故障日誌責任](../../../coding/error-handling.md#failure-logging)。在 catch 區塊包裝後重拋仍屬同一故障，不得在該處重複記錄；捕捉範圍與原因鏈依[例外與資源管理](exceptions-and-resources.md#java-catch-scope)，遇到 `InterruptedException` 須依[保留中斷意圖](exceptions-and-resources.md#java-interruption)處理。
 
-記錄故障時須傳入例外物件以保留堆疊，不得只記 `getMessage()`。SLF4J 的參數化呼叫須將例外放在最後，不替例外安排佔位符，例如 `LOG.error("order.load.failed id={}", operationId, failure)`。JUL 與 `System.Logger` 須選取接收 `Throwable` 的多載，例如下例的 `log(Level, String, Throwable)`；不得把例外放入格式參數陣列。（[SLF4J 例外參數說明](https://www.slf4j.org/faq.html#paramException)）
+例外可安全輸出時，須傳入例外物件以保留堆疊，不得只記 `getMessage()`。原始訊息或例外鏈可能外洩時，優先依[敏感欄位](#java-log-safe-fields)產生安全的診斷表示。SLF4J 的參數化呼叫須將例外放在最後，不替例外安排佔位符，例如 `LOG.error("order.load.failed id={}", operationId, failure)`。JUL 與 `System.Logger` 須選取接收 `Throwable` 的多載，不得把例外放入格式參數陣列。直接傳入 `log(level, "id={0}", failure)` 會選到例外多載，識別碼並未填入。要同時記錄識別碼與堆疊，`System.Logger` 使用 `log(level, messageSupplier, failure)`，JUL 使用 `log(level, failure, messageSupplier)`。（[SLF4J 例外參數說明](https://www.slf4j.org/faq.html#paramException)）
 
 **違反**
 
@@ -116,8 +118,27 @@ class ImportJob {
 class ImportJob {
     private static final System.Logger LOG = System.getLogger(ImportJob.class.getName());
 
-    void reportFailure(IOException failure) {
-        LOG.log(System.Logger.Level.ERROR, "import.failed", failure);
+    void reportFailure(UUID operationId, IOException safeFailure) {
+        LOG.log(System.Logger.Level.ERROR, () -> "import.failed id=" + operationId, safeFailure);
+    }
+}
+```
+
+**版本差異**
+
+- Java 8：JDK 入口使用 JUL 的 Supplier 多載，例外在 Supplier 之前；須保留同一筆事件的操作識別碼與堆疊。（[Java 8 Logger API](https://docs.oracle.com/javase/8/docs/api/java/util/logging/Logger.html)）
+
+**符合（Java 8）**
+
+```java
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+class ImportJob {
+    private static final Logger LOG = Logger.getLogger(ImportJob.class.getName());
+
+    void reportFailure(UUID operationId, IOException safeFailure) {
+        LOG.log(Level.SEVERE, safeFailure, () -> "import.failed id=" + operationId);
     }
 }
 ```
@@ -128,15 +149,15 @@ class ImportJob {
 
 依[診斷層級的共同語意](../../../quality/observability.md#diagnostic-logging-and-tracing)選擇對應 API。庫存不足、資格不符等[預期業務失敗](states-and-results.md#java-typed-business-failures)不得記為 ERROR。
 
-| 使用條件 | SLF4J 方法 | System.Logger.Level | JUL Level |
+| 共通層級 | SLF4J 方法 | System.Logger.Level | JUL Level |
 | --- | --- | --- | --- |
-| 技術故障使操作無法依契約完成 | `error` | `ERROR` | `SEVERE` |
-| 契約仍達成，但須留意異常，例如改用允許的備援來源 | `warn` | `WARNING` | `WARNING` |
-| 值得保留的正常事件，例如批次匯入完成 | `info` | `INFO` | `INFO` |
-| 排查所需的執行細節，例如重試等待時間 | `debug` | `DEBUG` | `FINE` |
-| 需逐步追蹤的細節，例如解析器的階段轉移 | `trace` | `TRACE` | `FINER` |
+| ERROR | `error` | `ERROR` | `SEVERE` |
+| WARN | `warn` | `WARNING` | `WARNING` |
+| INFO | `info` | `INFO` | `INFO` |
+| DEBUG | `debug` | `DEBUG` | `FINE` |
+| DEBUG 的細分（專案明訂時） | `trace` | `TRACE` | `FINER` |
 
-表中 JUL 名稱依 [JDK 層級對照](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.Level.html)；`ALL` 與 `OFF` 用於層級控制，不作為事件層級。
+TRACE 只供專案將 DEBUG 細分為逐步追蹤時使用。若採 JUL 的 `CONFIG`、`FINEST` 等表外層級，專案須依事件用途明訂共通層級；第三方 Log4j 2 的 `FATAL` 技術故障歸入 ERROR。表中 JUL 名稱依 [JDK 層級對照](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.Level.html)；`ALL` 與 `OFF` 用於層級控制，不作為事件層級。
 
 ## 輸出安全與執行脈絡
 
@@ -144,17 +165,41 @@ class ImportJob {
 
 ### 敏感欄位與日誌注入
 
-機密、憑據與個資不得進入日誌的訊息、參數、診斷脈絡或例外訊息。傳入物件前須檢查格式化時會取用的表示，包括 record 自動產生的 `toString()`；遮罩與機密生命週期分別依[診斷字串與交換格式](value-objects.md#java-diagnostic-representation)及[機密處理](security-sensitive-apis.md#java-secret-handling)。建立例外時須選用安全訊息；記錄外部例外前亦須確認 cause 與 suppressed 例外可安全寫出。無法保證時，邊界須改記安全的錯誤代碼與關聯識別碼，禁止將原始例外交給輸出端。
+機密與憑據不得進入日誌訊息、參數、診斷脈絡或例外訊息。個資須依[診斷日誌與追蹤](../../../quality/observability.md#diagnostic-logging-and-tracing)選取必要欄位並遮蔽，追蹤與操作識別碼不得含敏感資料。傳入物件前須檢查格式化時會取用的表示，包括 record 自動產生的 `toString()`；遮罩與機密生命週期分別依[診斷字串與交換格式](value-objects.md#java-diagnostic-representation)及[機密處理](security-sensitive-apis.md#java-secret-handling)。建立例外時須選用安全訊息；記錄外部例外前亦須確認 cause 與 suppressed 例外可安全寫出。無法保證時，禁止將原始例外交給輸出端。邊界須記錄安全錯誤代碼與可用的關聯識別碼。保留呼叫位置時，可另建僅供日誌使用的例外，使用固定安全訊息，以 `setStackTrace` 複製可安全輸出的原始堆疊框架，不掛入原始 cause 或 suppressed 例外；業務傳遞的例外鏈仍依原契約處理。
 
-外部輸入不得用作格式模板。即使用佔位符，輸入中的 CR、LF 或其他控制字元仍可能分割純文字紀錄或改變顯示。識別碼須依允許的字元及長度驗證；其他必要欄位須依實際輸出格式編碼或轉義，確保收集端解析後仍為單一事件。
+外部輸入不得用作格式模板。即使用佔位符，輸入中的 CR、LF 或其他控制字元仍可能分割純文字紀錄或改變顯示。識別碼須依允許的字元及長度驗證；其他必要欄位須依實際輸出格式編碼或轉義，例如使用 JSON encoder 分別編碼訊息與脈絡欄位；純文字輸出須逐欄位轉義，僅處理訊息仍會漏掉 MDC。收集端解析後須仍為單一事件。
 
 <a id="java-log-context"></a>
 
 ### 診斷脈絡的安裝與復原
 
-使用 SLF4J MDC 或 ThreadContext 時，每次設定均須界定有效範圍，透過 `try/finally` 或支援的 try-with-resources 成對清理。巢狀操作覆寫同名鍵時須在離開時復原舊值，原先無值才移除；單純關閉只會移除鍵的資源不足以還原外層值。
+跨執行緒、執行器、`CompletableFuture` 階段與虛擬執行緒的擷取時機及清理責任依[明確傳遞與清理脈絡](concurrency-and-async.md#java-context-propagation)。只可傳遞本次操作允許的欄位，執行端在成功或例外離開時均須復原原脈絡。
 
-跨執行緒、提交至執行器、註冊 `CompletableFuture` 階段或啟動虛擬執行緒時，須明確傳遞該操作允許的診斷欄位。在提交或註冊端擷取快照，在實際執行端安裝，並在正常或例外離開時移除本次欄位、復原原脈絡。不得假設執行緒繼承或重用會帶來正確識別碼。一般傳遞責任依[明確傳遞與清理脈絡](concurrency-and-async.md#java-context-propagation)；虛擬執行緒的版本與資源限制見[統一管理執行資源](concurrency-and-async.md#java-execution-resources)。
+SLF4J MDC 的 map 可由 `MDC.getCopyOfContextMap()` 取得快照，以 `MDC.setContextMap(map)` 替換，無脈絡時使用 `MDC.clear()`。Log4j 2 的 map 可由 `ThreadContext.getImmutableContext()` 取得；`putAll` 會合併而保留其他鍵，隔離不同操作時須先處理既有欄位。同一操作內暫時覆寫欄位，可用 `CloseableThreadContext.putAll(map)` 搭配 try-with-resources，在離開時復原被覆寫的值。（[SLF4J MDC](https://www.slf4j.org/apidocs/org/slf4j/MDC.html)、[Log4j 2 Thread Context](https://logging.apache.org/log4j/2.x/manual/thread-context.html)）
+
+以下 SLF4J 片段示範巢狀操作。外層已有 `operationId` 時，直接用 `MDC.putCloseable` 覆寫，關閉後會移除該鍵：
+
+```java
+try (MDC.MDCCloseable ignored = MDC.putCloseable("operationId", innerId)) {
+    work.run();
+}
+```
+
+須保存外層脈絡，在 `finally` 復原；若進入前沒有脈絡則清除：
+
+```java
+Map<String, String> previous = MDC.getCopyOfContextMap();
+try {
+    MDC.put("operationId", innerId);
+    work.run();
+} finally {
+    if (previous == null) {
+        MDC.clear();
+    } else {
+        MDC.setContextMap(previous);
+    }
+}
+```
 
 ## 驗收要求
 
@@ -168,10 +213,10 @@ class ImportJob {
 
 | 對應要求 | 語言增量驗收 |
 | --- | --- |
-| [日誌入口](#java-logger-declaration) | 檢查函式庫發布相依與產物，以應用程式選定的提供者擷取事件，核對 Logger 名稱與宣告類別相符，CLI 的正常結果可獨立擷取。 |
+| [日誌入口](#java-logger-declaration) | 檢查函式庫發布相依與產物，以應用程式選定的提供者擷取事件，核對類別或具名通道的 Logger 名稱。CLI 的 stdout／stderr 契約內容須可獨立擷取。使用 SLF4J 時檢查啟動無 NOP 或多重綁定警告，並從實際相依套件（如使用 JUL 的函式庫）發出事件，確認同一收集端只收到一次。 |
 | [訊息求值](#java-log-arguments) | 以計次測試替身觀察昂貴參數；停用該層級時須為零次，啟用時核對實際輸出的格式值及順序。 |
-| [例外堆疊](#java-log-throwable)與[層級](#java-log-levels) | 讓帶有安全原因鏈的技術故障穿過兩層，在收集端確認只出現一筆故障事件，具備正確層級、例外型別及原始堆疊。另觸發預期業務拒絕，確認未產生 ERROR。 |
-| [安全欄位](#java-log-safe-fields) | 使用合成敏感值測試物件參數、例外與原因鏈，確認輸出無該值；送入含 CR、LF 與控制字元的欄位，確認收集端無偽造的第二筆事件。 |
+| [例外堆疊](#java-log-throwable)與[層級](#java-log-levels) | 讓帶有安全原因鏈的技術故障穿過兩層，在收集端確認只出現一筆故障事件，核對層級、操作識別碼、例外型別與原始呼叫位置的堆疊。例外含敏感值時，改驗安全診斷表示的錯誤代碼與可安全保留的原始呼叫位置。另觸發預期業務拒絕，確認未產生 ERROR。 |
+| [安全欄位](#java-log-safe-fields) | 使用合成敏感值測試物件參數、例外、cause 與 suppressed 例外，確認輸出無該值；將含 CR、LF 與控制字元的外部追蹤識別碼送到 MDC 或 ThreadContext 入口，確認輸入被拒絕。另以允許文字欄位測試輸出編碼，確認收集端只解析出一筆事件。 |
 | [診斷脈絡](#java-log-context) | 在同一工作執行緒依序執行兩項不同識別碼的工作，讓第一項在巢狀脈絡內失敗，核對內外層、第二項與後續無脈絡工作的每筆紀錄；專案採用的非同步階段亦須走相同驗證路徑。 |
 
 既有程式碼依[漸進採用](../../../workflow/rule-governance.md#gradual-adoption)處理，必要例外依[例外核准](../../../workflow/rule-governance.md#exception-approval)辦理。

@@ -309,7 +309,7 @@ class Execution {
 
 ### 明確傳遞與清理脈絡
 
-依[明確傳遞與清理脈絡的共通要求](../../../coding/concurrency-and-async.md#context-propagation)執行。Java 不假設 `ThreadLocal` 或日誌脈絡自動沿用；共用執行緒上的脈絡須在結束時清理或還原。
+依[明確傳遞與清理脈絡的共通要求](../../../coding/concurrency-and-async.md#context-propagation)執行。Java 不假設 `ThreadLocal` 或日誌脈絡自動沿用；共用執行緒上的脈絡須在結束時清理或還原。日誌 API 的快照與巢狀覆寫依[診斷脈絡的安裝與復原](logging.md#java-log-context)。
 
 **違反**
 

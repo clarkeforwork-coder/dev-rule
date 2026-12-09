@@ -434,7 +434,7 @@ class Example {
 
 ## 補充要求
 
-故障日誌與對外回應仍須遵守[日誌、稽核與可觀測性](../../../quality/observability.md#diagnostic-logging-and-tracing)及[資料契約](../../../interfaces/data-contracts.md#public-error-contract)，不因保留例外原因而直接對外揭露內部資訊。
+故障日誌與對外回應仍須遵守[日誌、稽核與可觀測性](../../../quality/observability.md#diagnostic-logging-and-tracing)及[資料契約](../../../interfaces/data-contracts.md#public-error-contract)，不因保留例外原因而直接對外揭露內部資訊。記錄故障時的 Java 多載與堆疊處理依[記錄例外與保留堆疊](logging.md#java-log-throwable)。
 
 ## 驗收要求
 

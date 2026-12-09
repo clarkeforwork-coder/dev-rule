@@ -1170,9 +1170,9 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 控制時間、亂數與非同步完成 | rules/stacks/java/common/testing-and-assertions.md#java-test-controlled-execution | error | 時鐘、可重播種子、工作結果及逾時失敗路徑須人工核對；固定睡眠的 PMD 規則 custom:NoFixedSleepInConcurrencyTest 已在主要小節 JV-CA-015 驗證。來源：authored（JV-TS-006）。 |
 | 隔離案例狀態與執行順序 | rules/stacks/java/common/testing-and-assertions.md#java-test-state-isolation | error | 檢查可變欄位、JVM 全域設定的還原及資源鎖，核對單跑、換序及平行執行結果。來源：authored（JV-TS-007）。 |
 | 停用標記與失敗追蹤 | rules/stacks/java/common/testing-and-assertions.md#java-test-disabled-failures | error | 核對停用註解中的原因與追蹤項目，以及修改斷言的依據。來源：authored（JV-TS-008）。 |
-| 單一門面與類別 Logger | rules/stacks/java/common/logging.md#java-logger-declaration | error | 核對模組的輸出入口、類別名稱與發布依賴。PMD 7.29.0 的 ProperLogger、SystemPrintln、AvoidPrintStackTrace 為未啟用候選；現有 Checkstyle RegexpSinglelineJava 未配置診斷輸出模式。 來源：authored（JV-LG-001）。 |
-| 佔位符與延遲求值 | rules/stacks/java/common/logging.md#java-log-arguments | error | 檢查模板與引數、求值時機及副作用。PMD 7.29.0 的 GuardLogStatement、InvalidLogMessageFormat 為未啟用候選，須分別驗證所採 API 與多載。Error Prone 的 FloggerFormatString 僅針對 Flogger，本庫未啟用。 來源：authored（JV-LG-002）。 |
-| 記錄例外與保留堆疊 | rules/stacks/java/common/logging.md#java-log-throwable | error | 核對例外實際傳入的多載、保留的堆疊與記錄責任邊界。 來源：authored（JV-LG-003）。 |
-| 操作結果與層級對照 | rules/stacks/java/common/logging.md#java-log-levels | error | 依操作結果檢查實際事件層級，並區分技術故障與預期業務拒絕。 來源：authored（JV-LG-004）。 |
-| 敏感欄位與日誌注入 | rules/stacks/java/common/logging.md#java-log-safe-fields | error | 追查實際格式化的物件、例外鏈與外部欄位，核對各輸出端的遮罩及控制字元處理。 來源：authored（JV-LG-005）。 |
-| 診斷脈絡的安裝與復原 | rules/stacks/java/common/logging.md#java-log-context | error | 審查設定範圍、巢狀覆寫、工作提交與階段註冊，並核對正常及例外離開時的脈絡復原。 來源：authored（JV-LG-006）。 |
+| 單一門面與類別 Logger | rules/stacks/java/common/logging.md#java-logger-declaration | error | 核對模組的輸出入口、類別名稱與發布依賴。PMD 7.29.0 的 ProperLogger、SystemPrintln、AvoidPrintStackTrace 為未啟用候選；評估 ProperLogger 時須依門面與欄位名稱核對 loggerClass、staticLoggerName 設定。現有 Checkstyle RegexpSinglelineJava 未配置診斷輸出模式。來源：authored（JV-LG-001）。 |
+| 佔位符與延遲求值 | rules/stacks/java/common/logging.md#java-log-arguments | error | 檢查模板與引數、求值時機及副作用。PMD 7.29.0 的 GuardLogStatement、InvalidLogMessageFormat 為未啟用候選，InvalidLogMessageFormat 支援 SLF4J／Log4j 2 的 {} 與字串格式指定符（如 %s），不涵蓋 JDK 編號佔位符。Error Prone 的 FloggerFormatString 僅針對 Flogger，本庫未啟用。來源：authored（JV-LG-002）。 |
+| 記錄例外與保留堆疊 | rules/stacks/java/common/logging.md#java-log-throwable | error | 核對例外實際傳入的多載、保留的堆疊與記錄責任邊界。來源：authored（JV-LG-003）。 |
+| 操作結果與層級對照 | rules/stacks/java/common/logging.md#java-log-levels | error | 依操作結果檢查實際事件層級，並區分技術故障與預期業務拒絕。來源：authored（JV-LG-004）。 |
+| 敏感欄位與日誌注入 | rules/stacks/java/common/logging.md#java-log-safe-fields | error | 追查實際格式化的物件、例外鏈與外部欄位，核對各輸出端的遮罩及控制字元處理。來源：authored（JV-LG-005）。 |
+| 診斷脈絡的安裝與復原 | rules/stacks/java/common/logging.md#java-log-context | error | 審查設定範圍、巢狀覆寫、工作提交與階段註冊，並核對正常及例外離開時的脈絡復原。來源：authored（JV-LG-006）。 |
