@@ -90,6 +90,10 @@ class BatchLog {
 }
 ```
 
+**版本差異**
+
+- Java 8：OpenJDK 8u 的 JUL `Formatter.formatMessage` 在有參數時，只有在本地化後的模板含 `{0`、`{1`、`{2` 或 `{3` 任一前綴才會呼叫 `MessageFormat` 格式化整個模板。例如只含 `{4}` 時，即使有第五個參數也會原樣輸出。OpenJDK 21 則偵測 `{` 後接任一 ASCII 數字，因此能展開該例。須在 Java 8 展開此單一欄位時，改用 `{0}` 並只傳所需的值。（[OpenJDK 8u402 原始碼](https://github.com/openjdk/jdk8u/blob/jdk8u402-b06/jdk/src/share/classes/java/util/logging/Formatter.java#L126-L140)、[OpenJDK 21 原始碼](https://github.com/openjdk/jdk/blob/jdk-21%2B35/src/java.logging/share/classes/java/util/logging/Formatter.java#L125-L144)）
+
 ## 故障與診斷層級
 
 <a id="java-log-throwable"></a>
@@ -157,7 +161,7 @@ class ImportJob {
 | DEBUG | `debug` | `DEBUG` | `FINE` |
 | DEBUG 的細分（專案明訂時） | `trace` | `TRACE` | `FINER` |
 
-TRACE 只供專案將 DEBUG 細分為逐步追蹤時使用。若採 JUL 的 `CONFIG`、`FINEST` 等表外層級，專案須依事件用途明訂共通層級；第三方 Log4j 2 的 `FATAL` 技術故障歸入 ERROR。表中 JUL 名稱依 [JDK 層級對照](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.Level.html)；`ALL` 與 `OFF` 用於層級控制，不作為事件層級。
+TRACE 只供專案將 DEBUG 細分為逐步追蹤時使用。若採 JUL 的 `CONFIG`、`FINEST` 等表外層級，專案須依事件用途明訂共通層級。專案程式或相依套件透過 Log4j 2 以 `FATAL` 記錄的技術故障，均歸入 ERROR。表中 JUL 名稱依 [JDK 層級對照](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.Level.html)；`ALL` 與 `OFF` 用於層級控制，不作為事件層級。
 
 ## 輸出安全與執行脈絡
 
@@ -177,7 +181,9 @@ TRACE 只供專案將 DEBUG 細分為逐步追蹤時使用。若採 JUL 的 `CON
 
 SLF4J MDC 的 map 可由 `MDC.getCopyOfContextMap()` 取得快照，以 `MDC.setContextMap(map)` 替換，無脈絡時使用 `MDC.clear()`。Log4j 2 的 map 可由 `ThreadContext.getImmutableContext()` 取得；`putAll` 會合併而保留其他鍵，隔離不同操作時須先處理既有欄位。同一操作內暫時覆寫欄位，可用 `CloseableThreadContext.putAll(map)` 搭配 try-with-resources，在離開時復原被覆寫的值。（[SLF4J MDC](https://www.slf4j.org/apidocs/org/slf4j/MDC.html)、[Log4j 2 Thread Context](https://logging.apache.org/log4j/2.x/manual/thread-context.html)）
 
-以下 SLF4J 片段示範巢狀操作。外層已有 `operationId` 時，直接用 `MDC.putCloseable` 覆寫，關閉後會移除該鍵：
+以下兩段為第三方 SLF4J MDC 片段，需 `slf4j-api`，未納入本庫 `examples` 編譯。兩例均假設 `innerId` 是已驗證的字串，`work` 是本次要執行的 `Runnable`。
+
+外層已有 `operationId` 時，直接用 `MDC.putCloseable` 覆寫，關閉後會移除該鍵：
 
 ```java
 try (MDC.MDCCloseable ignored = MDC.putCloseable("operationId", innerId)) {
