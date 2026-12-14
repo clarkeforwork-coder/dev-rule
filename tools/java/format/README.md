@@ -1,6 +1,6 @@
 # Java 格式檢查
 
-在模組根目錄以同一入口執行檢查與修正。Maven 的 `exec-maven-plugin` 在 `verify` 呼叫此腳本，Gradle 以內建 `Exec` 工作 `devRuleFormat` 接到 `check`。兩者沿用已有的執行機制，共享 JAR 指紋、選檔及命令列選項。
+在模組根目錄以同一入口執行檢查與修正。Maven 的 `exec-maven-plugin` 在 `verify` 呼叫此腳本，Gradle 以專用工作 `devRuleFormat` 接到 `check`。兩者沿用已有的執行機制，共享 JAR 指紋、選檔及命令列選項。
 
 ```sh
 export DEV_RULE_FORMAT_JAVA_HOME=/path/to/jdk-21
@@ -8,7 +8,7 @@ bash vendor/dev-rule/tools/java/format/run.sh check
 bash vendor/dev-rule/tools/java/format/run.sh apply
 ```
 
-Maven 與直接呼叫腳本時，可指定上述環境變數；Gradle 未指定時，會透過 Java toolchain 尋找 JDK 21。可在本機 `~/.gradle/gradle.properties` 設置 `org.gradle.java.installations.paths=/path/to/jdk-21`；自動下載需由專案設定 toolchain 來源。只在本機缺少 JDK 21 時，可用 `DEV_RULE_FORMAT_SKIP=1 mvn verify` 或 `DEV_RULE_FORMAT_SKIP=1 ./gradlew check` 略過格式工作，其他門檻照常執行。CI 必須設定 `CI=true`，正式 runner 已設定；在 CI 或 GitHub Actions 設定略過會使建置失敗。
+Maven 與直接呼叫腳本時，可指定上述環境變數；有標準 Java 來源目錄且未指定路徑時，Gradle 在執行 `devRuleFormat` 時才透過 toolchain 尋找 JDK 21。可在本機 `~/.gradle/gradle.properties` 設置 `org.gradle.java.installations.paths=/path/to/jdk-21`；自動下載需由專案設定 toolchain 來源。只在本機缺少 JDK 21 時，可用 `DEV_RULE_FORMAT_SKIP=1 mvn verify` 或 `DEV_RULE_FORMAT_SKIP=1 ./gradlew check` 略過格式工作，其他門檻照常執行。正式 runner 設定 `CI=true`。腳本也辨識 GitHub Actions、Jenkins、Azure Pipelines、Buildkite 與 TeamCity 的非空環境變數（`GITHUB_ACTIONS`、`JENKINS_URL`、`TF_BUILD`、`BUILDKITE`、`TEAMCITY_VERSION`）。自訂 CI 請設定 `CI=true`；在上述環境使用本機略過會使建置失敗。
 
 支援 macOS 與 Linux。Windows 可在 WSL 內安裝 Linux 版 JDK、Git、Bash 與建置工具，並於同一環境執行；原生 Windows／Git Bash 未經驗證。避免由 Windows 版 Maven 或 Gradle 呼叫 WSL 的 bash，兩邊的 JDK 路徑格式不同。
 
@@ -33,7 +33,12 @@ JDK 16 起封裝 javac 內部 API。官方 all-deps JAR 的 manifest 已宣告�
 
 ## 範圍與漸進導入
 
-預設掃描目前模組 `src/<source set>/java/` 底下全部 Java 檔（含測試與未追蹤檔）。每次輸出模式、變更基準（如有）及檔案數。有 `src/` 卻未選到任何檔案時全量檢查失敗；沒有 `src/` 的聚合模組會印出提示，須在各子模組啟用門檻。自訂來源目錄須先納入選檔與測試。工具不追蹤目錄符號連結；遇到未排除的 Java 檔連結、目錄連結或失效連結時會拒絕。慣用的 `target/generated-sources`、`build/generated`、`vendor/` 位於掃描範圍外。若產生碼或上游碼在來源樹內，將實際目錄逐行寫入模組根目錄的 `.dev-rule-format-excludes`。使用相對目錄、不加尾斜線、不用 glob，以註解記錄原因，例如：
+請對每個 Java 模組套用門檻。預設掃描目前模組 `src/<source set>/java/` 底下全部 Java 檔，包含測試與未追蹤檔。每次執行都會輸出模式、檔案數與變更基準（如有）。全量檢查以以下方式處理零檔案：
+
+- 純資源、純 Kotlin 或聚合模組沒有 `src/*/java` 時，記錄模組路徑及未執行的原因後通過。即使在 CI 也無須停用工作。
+- 模組已有 `src/*/java`，目錄為空或全部 Java 檔遭排除時，檢查失敗。模組僅有非標準來源目錄、但在 `src/` 內找到 Java 檔時，也會指出路徑並阻擋；`resources/` 內的範例檔視為資源。自訂來源目錄須先納入選檔與測試。
+
+工具不追蹤目錄符號連結，遇到未排除的 Java 檔連結、目錄連結或失效連結時會拒絕。慣用的 `target/generated-sources`、`build/generated`、`vendor/` 位於掃描範圍外。若產生碼或上游碼在來源樹內，將實際目錄逐行寫入模組根目錄的 `.dev-rule-format-excludes`。使用相對目錄、不加尾斜線、不用 glob，以註解記錄原因，例如：
 
 ```text
 # 產生器依訂單 schema 重建此目錄

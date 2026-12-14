@@ -186,17 +186,36 @@ tasks.withType<Test>().configureEach {
 }
 tasks.named("check") { dependsOn(dependencyCheck, bytecodeCheck) }
 
-val formatLauncher = extensions.getByType<JavaToolchainService>().launcherFor {
-    languageVersion.set(JavaLanguageVersion.of(21))
-}
-val devRuleFormat = tasks.register<Exec>("devRuleFormat") {
-    workingDir(projectDir)
-    doFirst {
-        if (System.getenv("DEV_RULE_FORMAT_JAVA_HOME").isNullOrEmpty() &&
-            System.getenv("DEV_RULE_FORMAT_SKIP") != "1") {
-            environment("DEV_RULE_FORMAT_JAVA_HOME", formatLauncher.get().metadata.installationPath.asFile)
+abstract class DevRuleFormatTask : DefaultTask() {
+    @get:javax.inject.Inject abstract val toolchains: JavaToolchainService
+    @get:javax.inject.Inject abstract val processes: ExecOperations
+    @get:InputFile abstract val formatter: RegularFileProperty
+    @get:Internal abstract val moduleDirectory: DirectoryProperty
+
+    @TaskAction
+    fun checkFormat() {
+        val module = moduleDirectory.get().asFile
+        // 選檔、排除及零檔診斷由腳本負責。純資源模組無須取得格式 JDK。
+        val hasJavaRoot = module.resolve("src").listFiles().orEmpty().any { it.resolve("java").isDirectory }
+        processes.exec {
+            workingDir(module)
+            if (hasJavaRoot && System.getenv("DEV_RULE_FORMAT_JAVA_HOME").isNullOrEmpty() &&
+                System.getenv("DEV_RULE_FORMAT_SKIP") != "1") {
+                val launcher = try {
+                    toolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }.get()
+                } catch (error: GradleException) {
+                    logger.error("無法取得格式工具的 JDK 21。請設定 DEV_RULE_FORMAT_JAVA_HOME 或 " +
+                        "org.gradle.java.installations.paths 指向 JDK 21；僅本機可設 DEV_RULE_FORMAT_SKIP=1。")
+                    throw error
+                }
+                environment("DEV_RULE_FORMAT_JAVA_HOME", launcher.metadata.installationPath.asFile.absolutePath)
+            }
+            commandLine("bash", formatter.get().asFile, "check")
         }
     }
-    commandLine("bash", devRuleRoot.resolve("tools/java/format/run.sh"), "check")
+}
+val devRuleFormat = tasks.register<DevRuleFormatTask>("devRuleFormat") {
+    moduleDirectory.set(layout.projectDirectory)
+    formatter.fileValue(devRuleRoot.resolve("tools/java/format/run.sh"))
 }
 tasks.named("check") { dependsOn(devRuleFormat) }

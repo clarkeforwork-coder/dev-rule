@@ -115,6 +115,31 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
       next
     end
     File.write("#{src}/Hidden.java", good)
+    if tool == 'gradle'
+      # 限制可探測的安裝，避免機器上其他 JDK 21 掩蓋過早解析。
+      cached = cmd + ['--configuration-cache', '-Porg.gradle.java.installations.auto-detect=false',
+                      '-Porg.gradle.java.installations.auto-download=false', "-Porg.gradle.java.installations.paths=#{JDK}"]
+      no_override = {'DEV_RULE_FORMAT_JAVA_HOME'=>nil, 'DEV_RULE_FORMAT_SKIP'=>nil}
+      run(dir, 'gradle-cache-help-without-format', [no_override, *cached, 'help'])
+      run(dir, 'gradle-cache-help-reuse', [no_override, *cached, 'help'], message: 'Configuration cache entry reused')
+      run(dir, 'gradle-cache-format-explicit-jdk', cached + ['devRuleFormat'])
+      run(dir, 'gradle-cache-format-reuse', cached + ['devRuleFormat'], message: 'Configuration cache entry reused')
+      if major != 21
+        run(dir, 'gradle-cache-format-missing-jdk', [no_override, *cached, 'devRuleFormat'],
+            expected: 1, message: 'DEV_RULE_FORMAT_JAVA_HOME 或 org.gradle.java.installations.paths 指向 JDK 21；僅本機可設 DEV_RULE_FORMAT_SKIP=1')
+        # 同一份設定快取下，沒有 Java 來源的模組仍須通過並說明原因。
+        Dir.mktmpdir('java-format-sources-') do |saved|
+          FileUtils.mv("#{dir}/src", saved)
+          begin
+            FileUtils.mkdir_p("#{dir}/src/main/resources")
+            run(dir, 'gradle-cache-resources-without-jdk', [no_override, *cached, 'devRuleFormat'], message: '沒有 src/*/java')
+          ensure
+            FileUtils.rm_rf("#{dir}/src")
+            FileUtils.mv("#{saved}/src", dir)
+          end
+        end
+      end
+    end
     full = tool == 'maven' ? %w[clean verify] : %w[clean check]
     compile = tool == 'maven' ? %w[clean test-compile] : %w[clean testClasses]
     trace = "#{OUT}/#{tool}-helper-compiles.txt"

@@ -38,10 +38,25 @@ mkdir -p "$work/aggregator"
 (
     cd "$work/aggregator"
     expect_code 0 "$formatter" check
-    grep -F '此目錄沒有 src' "$work/result"
-    mkdir -p src/main
+    grep -F "$PWD 沒有 src/*/java" "$work/result"
+    for source in resources kotlin; do
+        mkdir -p "src/main/$source"
+        case "$source" in
+            resources) echo 'class Example {}' > src/main/resources/Example.java ;;
+            kotlin) echo 'class Probe' > src/main/kotlin/Probe.kt ;;
+        esac
+        expect_code 0 env CI=true DEV_RULE_FORMAT_JAVA_HOME=/missing "$formatter" check
+        grep -F "$PWD 沒有 src/*/java" "$work/result"
+        rm -r "src/main/$source"
+    done
+    echo 'class Misplaced {}' > src/main/Misplaced.java
+    expect_code 2 "$formatter" check
+    grep -F 'src/main/Misplaced.java' "$work/result"
+    rm src/main/Misplaced.java
+    mkdir src/main/java
     expect_code 2 "$formatter" check
     grep -F '0 個檔案' "$work/result"
+    rmdir src/main/java
     ln -s "$work" src/main/java
     expect_code 2 "$formatter" check
     grep -F '拒絕符號連結' "$work/result"
@@ -51,12 +66,21 @@ mkdir -p "$work/aggregator"
     ln -s "$work" src/main/java/linked-dir
     expect_code 2 "$formatter" check
     rm src/main/java/linked-dir
+    echo 'src/main/java' > .dev-rule-format-excludes
+    expect_code 2 "$formatter" check
+    grep -F '0 個檔案' "$work/result"
+    rm .dev-rule-format-excludes
     ln -s Sample.java src/main/java/note.txt
     expect_code 0 "$formatter" check
 )
 # 略過只限本機檢查，即使未安裝格式 JDK 亦可執行。
-expect_code 0 env -u CI -u GITHUB_ACTIONS DEV_RULE_FORMAT_SKIP=1 DEV_RULE_FORMAT_JAVA_HOME=/missing "$formatter" check
-expect_code 2 env CI=true DEV_RULE_FORMAT_SKIP=1 "$formatter" check
+(
+    unset CI GITHUB_ACTIONS JENKINS_URL TF_BUILD BUILDKITE TEAMCITY_VERSION
+    expect_code 0 env DEV_RULE_FORMAT_SKIP=1 DEV_RULE_FORMAT_JAVA_HOME=/missing "$formatter" check
+    for signal in CI GITHUB_ACTIONS JENKINS_URL TF_BUILD BUILDKITE TEAMCITY_VERSION; do
+        expect_code 2 env "$signal=true" DEV_RULE_FORMAT_SKIP=1 "$formatter" check
+    done
+)
 for section in output imports; do
     file="$src/Example.java"
     example "$section" 違反 > "$file"

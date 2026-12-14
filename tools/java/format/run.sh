@@ -13,7 +13,8 @@ esac
 case "${DEV_RULE_FORMAT_SKIP:-0}" in
     0) ;;
     1)
-        [[ $action == check && -z ${CI:-} && -z ${GITHUB_ACTIONS:-} ]] ||
+        ci_signals="${CI:-}${GITHUB_ACTIONS:-}${JENKINS_URL:-}${TF_BUILD:-}${BUILDKITE:-}${TEAMCITY_VERSION:-}"
+        [[ $action == check && -z $ci_signals ]] ||
             fail '只有本機 check 可設定 DEV_RULE_FORMAT_SKIP=1，CI 必須執行格式檢查。'
         echo '本機已明確略過 Java 格式檢查。'
         exit 0 ;;
@@ -46,9 +47,13 @@ else
         git ls-files --others --exclude-standard -z -- src >> "$work/files"
     else
         mode=全量
+        has_java_root=0
+        [[ ! -L src ]] || fail '拒絕符號連結：src'
         : > "$work/files"
         for root in src/*/java; do
-            [[ -d $root || -L $root ]] || continue
+            [[ -e $root || -L $root ]] || continue
+            [[ -d $root || -L $root ]] || fail "Java 來源路徑不是目錄：$root"
+            has_java_root=1
             find "$root" \( -type l -o \( -type f -name '*.java' \) \) -print0 >> "$work/files"
         done
     fi
@@ -80,8 +85,15 @@ while IFS= read -r -d '' file; do
 done < "$work/files" > "$work/selected"
 printf 'Java 格式：%s，%d 個檔案（%s）\n' "$mode" "$count" "$action"
 if [[ $count == 0 ]]; then
-    if [[ $mode == 全量 && ! -e src && ! -L src ]]; then
-        echo '此目錄沒有 src；聚合專案須在各 Java 模組執行。'
+    if [[ $mode == 全量 && $has_java_root == 0 ]]; then
+        if [[ -d src ]]; then
+            # 保留對放錯位置的 Java 原始碼的診斷，資源目錄中的範例檔屬於資料。
+            find src -type d -name resources -prune -o \( -type f -o -type l \) -name '*.java' -print0 > "$work/nonstandard"
+            if IFS= read -r -d '' misplaced < "$work/nonstandard"; then
+                fail "找到非標準位置的 Java 檔：${misplaced}，請核對此模組的來源目錄。"
+            fi
+        fi
+        printf '模組 %s 沒有 src/*/java 來源目錄，未執行 Java 格式檢查。\n' "$PWD"
     elif [[ $mode == 全量 || $mode == 本庫工具 ]]; then
         fail '找不到可檢查的 Java 檔，請核對來源目錄與排除清單。'
     fi
