@@ -11,6 +11,12 @@ if [ "${major}" = 1 ]; then
     version_number=${version_number#1.}
     major=${version_number%%.*}
 fi
+if [ "${1:-}" = format-path ]; then
+    executable=$(command -v "$java_bin")
+    [ "$major" = 21 ] || fail "格式工具固定使用 JDK 21，偵測到 ${version_number}（${executable}）；請設定 DEV_RULE_FORMAT_JAVA_HOME。"
+    modules=$("$java_bin" --list-modules) || fail "無法列出 JDK 模組：$executable"
+    grep -q '^jdk\.compiler@' <<< "$modules" || fail "缺少 jdk.compiler：${executable}，請使用完整 JDK 21。"
+fi
 case "${major}" in 8|11|17|21) ;; *) fail "不支援的 JDK：${version}；請設定 JAVA_HOME 為 JDK 8、11、17 或 21" ;; esac
 # shellcheck source=/dev/null
 . "${base}/profiles/jdk${major}.env"

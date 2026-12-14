@@ -6126,7 +6126,7 @@
   level: error
   tier: ci-build
   tool: google-java-format
-  check: "--aosp --dry-run --set-exit-if-changed"
+  check: "--aosp --dry-run"
   versions: [8, 11, 17, 21]
   status: verified
   false_positive_risk: low

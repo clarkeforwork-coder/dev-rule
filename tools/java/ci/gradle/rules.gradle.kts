@@ -186,8 +186,17 @@ tasks.withType<Test>().configureEach {
 }
 tasks.named("check") { dependsOn(dependencyCheck, bytecodeCheck) }
 
+val formatLauncher = extensions.getByType<JavaToolchainService>().launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(21))
+}
 val devRuleFormat = tasks.register<Exec>("devRuleFormat") {
     workingDir(projectDir)
+    doFirst {
+        if (System.getenv("DEV_RULE_FORMAT_JAVA_HOME").isNullOrEmpty() &&
+            System.getenv("DEV_RULE_FORMAT_SKIP") != "1") {
+            environment("DEV_RULE_FORMAT_JAVA_HOME", formatLauncher.get().metadata.installationPath.asFile)
+        }
+    }
     commandLine("bash", devRuleRoot.resolve("tools/java/format/run.sh"), "check")
 }
 tasks.named("check") { dependsOn(devRuleFormat) }

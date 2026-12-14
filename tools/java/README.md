@@ -6,7 +6,7 @@ JUnit 5 為預設；JUnit 4 僅供既有專案過渡（legacy）。
 
 ## 三層接入
 
-先把已審查 commit 固定在 `vendor/dev-rule`；升級規範與工具時一併檢視 CHANGELOG、映射及基準差異。消費端 CI 使用 JDK、Maven／Gradle、git、curl 與 POSIX shell，不需要 Ruby／Python；hook 另需要 Bash 3.2+、SHA-256 工具。Ruby 僅供本庫的產生器與測試。
+先把已審查 commit 固定在 `vendor/dev-rule`；升級規範與工具時一併檢視 CHANGELOG、映射及基準差異。消費端 CI 需要專案建置 JDK、格式工具用 JDK 21、Maven／Gradle、git、curl、POSIX shell、Bash 3.2+ 與 SHA-256 工具，不需要 Ruby／Python。Ruby 僅供本庫的產生器與測試。
 
 ### IDE
 
@@ -35,7 +35,7 @@ hook 讀取 index 快照，只阻擋 HEAD／index diff 的新增或修改行 err
 
 ### CI：Maven／Gradle
 
-兩種建置皆以 Bash 3.2+ 呼叫格式檢查，請設定 `DEV_RULE_FORMAT_JAVA_HOME` 指向 JDK 21。Maven verify 與 Gradle check 預設阻擋整個模組的排版差異；漸進模式與排除目錄見[格式工具](format/README.md)。hook 透過 Checkstyle 阻擋變更行的萬用字元 import。
+兩種建置皆以 Bash 3.2+ 呼叫格式檢查，可設定 `DEV_RULE_FORMAT_JAVA_HOME` 指向 JDK 21；Gradle 未指定時使用 JDK 21 toolchain。Maven verify 與 Gradle check 預設阻擋整個模組的排版差異；漸進模式與排除目錄見[格式工具](format/README.md)。hook 透過 Checkstyle 阻擋變更行的萬用字元 import。
 
 Maven 合併 [正式 POM 片段](ci/maven/pom-fragment.xml) 的 properties、profiles、build；勿再重複合併舊 github 額外片段。填寫：
 

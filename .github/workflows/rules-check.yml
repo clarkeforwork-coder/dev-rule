@@ -22,6 +22,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: 檢查隨庫發布的 Java 原始碼格式
+        run: bash tools/java/format/run.sh check-tools
       - name: 檢查規範
         run: ruby scripts/check-rules.rb
   java-tools:

@@ -181,7 +181,7 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 
 | 小節 | 錨點 | 等級 | tier | 工具與規則 | status | CI層候選 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 統一格式輸出 | java-format-output | error | ci-build | google-java-format：--aosp --dry-run --set-exit-if-changed（JV-FM-001） | verified | 否（本庫已重跑） |
+| 統一格式輸出 | java-format-output | error | ci-build | google-java-format：--aosp --dry-run（JV-FM-001） | verified | 否（本庫已重跑） |
 | 明列使用的 import | java-format-imports | error | pre-commit | checkstyle：AvoidStarImport（JV-FM-002） | verified | — |
 | 明列使用的 import | java-format-imports | error | ci-build | google-java-format：--aosp（JV-FM-003） | verified | 否（本庫已重跑） |
 | 排除產生碼與外部原始碼 | java-format-scope | error | manual | none：none（JV-FM-004） | manual | — |

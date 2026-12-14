@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Java 格式門檻升級注意
+
+- 更新建置片段後，Maven `verify` 與 Gradle `check` 預設檢查全模組。本機與 CI 須提供 JDK 21，可設 `DEV_RULE_FORMAT_JAVA_HOME`；Gradle 也可由 toolchain 尋找。建置 JDK 維持專案版本。
+- 既有專案可用獨立 PR 套用一次性格式化，或先用 `DEV_RULE_FORMAT_BASE`／workflow 的 `format-base` 限制為變更檔。[遷移方式](tools/java/format/README.md)
+- Checkstyle 新增 error 級 `AvoidStarImport`，包含測試中的靜態 import。先修正萬用字元，再依最新報告檢查並裁剪已清償的基準；需要保留的既有債務應逐筆審查。只有同一問題因上下文改變而需重新配對時才用 `rekey`。[基準管理](tools/java/baseline/README.md)
+
 ### 修正
 
 - 依 PR #11 第三份審查修正：補強政策／輸入與失敗回歸、統一 workflow 編譯 JDK（`java-version` 須 ≥ `devRuleRelease`）與 baseline on／off、去重 bytecode 掃描、即時保存 log、驗證 Gradle Wrapper、`project-directory` 改白名單並以 C locale 判斷。

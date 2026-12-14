@@ -28,3 +28,15 @@ Maven 一律使用 workflow 安裝的 3.9.9，不使用專案 `mvnw`；版本與
 語法驗證以 `ruby -ryaml` 載入 workflow 與 caller，本機端到端使用同一 runner。YAML 可解析不代表 GitHub 平台驗收；`job.workflow_*` 與 checkout／artifact 實際行為仍須遠端執行確認。
 
 請勿對此 reusable workflow 使用 `secrets: inherit`。建置 log 會連同檢查報告上傳為 artifact；消費端建置不得輸出秘密。Gradle 的 `devRuleCompiler` 以 workflow `java-version` 為準，由命令列覆寫專案 `gradle.properties`，兩值不同時印出提示；`java-version` 須 ≥ 專案的 `devRuleRelease`，否則建置前以 2 拒絕。
+
+## 漸進導入的比較基準
+
+在既有 caller 的 `with` 加入以下設定，讓 PR 檢查合併結果相對目標分支的差異，push（含 main）檢查本次推送範圍。下例在新分支首次 push 時改跑全量。
+
+```yaml
+with:
+  build-tool: maven
+  format-base: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || '' }}
+```
+
+預設 PR checkout 是 merge ref，該事件的 base SHA 是其第一個 parent。若自建工作改 checkout PR head，須先取得目標分支歷史，再用 `git merge-base HEAD "$BASE_SHA"` 求共同祖先。傳入基準時共用 workflow 取得完整歷史；force push 的舊 SHA 仍可能已不可達，解析失敗會阻擋。此時須改用可取得且經確認的基準或執行全量檢查。整批格式化完成後移除 `format-base`，所有事件都會回到全量門檻。
