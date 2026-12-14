@@ -6,20 +6,20 @@
 
 | 項目 | 數量 |
 | --- | --- |
-| 文件數 | 17 |
-| 小節數 | 160 |
-| 映射筆數 | 325 |
+| 文件數 | 18 |
+| 小節數 | 166 |
+| 映射筆數 | 331 |
 | status：verified（筆） | 78 |
 | status：partial（筆） | 55 |
 | status：candidate（筆） | 35 |
-| status：manual（筆） | 157 |
+| status：manual（筆） | 163 |
 | tier：pre-commit（筆） | 111 |
 | tier：ci-compile（筆） | 28 |
 | tier：ci-bytecode（筆） | 16 |
 | tier：ci-arch（筆） | 3 |
 | tier：ci-build（筆） | 10 |
 | tier：test（筆） | 38 |
-| tier：manual（筆） | 119 |
+| tier：manual（筆） | 125 |
 | tool：pmd（筆） | 75 |
 | tool：checkstyle（筆） | 36 |
 | tool：javac（筆） | 12 |
@@ -30,10 +30,10 @@
 | tool：jdeprscan（筆） | 1 |
 | tool：maven-enforcer（筆） | 4 |
 | tool：gradle（筆） | 2 |
-| tool：none（筆） | 157 |
+| tool：none（筆） | 163 |
 | 本庫 PMD／Checkstyle／CI 工具 verified 小節數 | 48 |
 | CI 層未 verified（映射筆數；不計涵蓋率） | 41 |
-| 涵蓋率（verified 小節／全部小節） | 48／160 = 30.00% |
+| 涵蓋率（verified 小節／全部小節） | 48／166 = 28.92% |
 
 每小節只要有一筆本庫可重跑的 PMD／Checkstyle／CI 工具 verified 即計入分子，同小節多規則不重複計數；status／tier／tool 欄則按映射筆數計算。partial、candidate、manual 均不計分子；verified 不代表整個小節、所有版本或所有合法例外都已自動驗證。
 
@@ -200,6 +200,17 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 明確消費範圍 | java-stream-consumption | warn | pre-commit | pmd：custom:StreamVariableReused（JV-LS-018） | partial | — |
 | 明確消費範圍 | java-stream-consumption | error | manual | none：none（JV-LS-019） | manual | — |
 | 執行語意驗收 | java-execution-verification | error | test | none：none（JV-LS-020） | manual | — |
+
+## logging.md
+
+| 小節 | 錨點 | 等級 | tier | 工具與規則 | status | CI層候選 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 單一門面與類別 Logger | java-logger-declaration | error | manual | none：none（JV-LG-001） | manual | — |
+| 佔位符與延遲求值 | java-log-arguments | error | manual | none：none（JV-LG-002） | manual | — |
+| 記錄例外與保留堆疊 | java-log-throwable | error | manual | none：none（JV-LG-003） | manual | — |
+| 操作結果與層級對照 | java-log-levels | error | manual | none：none（JV-LG-004） | manual | — |
+| 敏感欄位與日誌注入 | java-log-safe-fields | error | manual | none：none（JV-LG-005） | manual | — |
+| 診斷脈絡的安裝與復原 | java-log-context | error | manual | none：none（JV-LG-006） | manual | — |
 
 ## naming-packages-docs.md
 
@@ -1159,3 +1170,9 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 控制時間、亂數與非同步完成 | rules/stacks/java/common/testing-and-assertions.md#java-test-controlled-execution | error | 時鐘、可重播種子、工作結果及逾時失敗路徑須人工核對；固定睡眠的 PMD 規則 custom:NoFixedSleepInConcurrencyTest 已在主要小節 JV-CA-015 驗證。來源：authored（JV-TS-006）。 |
 | 隔離案例狀態與執行順序 | rules/stacks/java/common/testing-and-assertions.md#java-test-state-isolation | error | 檢查可變欄位、JVM 全域設定的還原及資源鎖，核對單跑、換序及平行執行結果。來源：authored（JV-TS-007）。 |
 | 停用標記與失敗追蹤 | rules/stacks/java/common/testing-and-assertions.md#java-test-disabled-failures | error | 核對停用註解中的原因與追蹤項目，以及修改斷言的依據。來源：authored（JV-TS-008）。 |
+| 單一門面與類別 Logger | rules/stacks/java/common/logging.md#java-logger-declaration | error | 核對模組的輸出入口、類別名稱與發布依賴。PMD 7.29.0 的 ProperLogger、SystemPrintln、AvoidPrintStackTrace 為未啟用候選；評估 ProperLogger 時須依門面與欄位名稱核對 loggerClass、staticLoggerName 設定。現有 Checkstyle RegexpSinglelineJava 未配置診斷輸出模式。來源：authored（JV-LG-001）。 |
+| 佔位符與延遲求值 | rules/stacks/java/common/logging.md#java-log-arguments | error | 檢查模板與引數、求值時機及副作用。PMD 7.29.0 的 GuardLogStatement、InvalidLogMessageFormat 為未啟用候選，InvalidLogMessageFormat 支援 SLF4J／Log4j 2 的 {} 與字串格式指定符（如 %s），不涵蓋 JDK 編號佔位符。Error Prone 的 FloggerFormatString 僅針對 Flogger，本庫未啟用。來源：authored（JV-LG-002）。 |
+| 記錄例外與保留堆疊 | rules/stacks/java/common/logging.md#java-log-throwable | error | 核對例外實際傳入的多載、保留的堆疊與記錄責任邊界。來源：authored（JV-LG-003）。 |
+| 操作結果與層級對照 | rules/stacks/java/common/logging.md#java-log-levels | error | 依操作結果檢查實際事件層級，並區分技術故障與預期業務拒絕。來源：authored（JV-LG-004）。 |
+| 敏感欄位與日誌注入 | rules/stacks/java/common/logging.md#java-log-safe-fields | error | 追查實際格式化的物件、例外鏈與外部欄位，核對各輸出端的遮罩及控制字元處理。來源：authored（JV-LG-005）。 |
+| 診斷脈絡的安裝與復原 | rules/stacks/java/common/logging.md#java-log-context | error | 審查設定範圍、巢狀覆寫、工作提交與階段註冊，並核對正常及例外離開時的脈絡復原。來源：authored（JV-LG-006）。 |

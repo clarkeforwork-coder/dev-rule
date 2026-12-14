@@ -302,7 +302,7 @@ class Example {
 
 密碼輸入優先採用可覆寫的 `char[]`，例如 `Console.readPassword()`。擁有者須在 `finally` 以 `Arrays.fill(password, '\0')` 清除陣列；若交給會複製密碼的 `PBEKeySpec`，也須在使用後呼叫 `clearPassword()`。`String` 不可變且無法主動清除，轉為陣列不會消除原字串，覆寫陣列也只能清除該份副本。
 
-機密不得出現在 `toString()`、例外訊息及日誌引數中，包含自動產生的字串表示。欄位選擇依[診斷字串與交換格式](value-objects.md#java-diagnostic-representation)。
+機密不得出現在 `toString()`、例外訊息及日誌引數中，包含自動產生的字串表示。欄位選擇依[診斷字串與交換格式](value-objects.md#java-diagnostic-representation)。日誌參數、例外鏈與輸出編碼依[敏感欄位與日誌注入](logging.md#java-log-safe-fields)。
 
 比對固定長度的驗證摘要或 MAC 時，須採用 `MessageDigest.isEqual(expected, supplied)`，以可信的固定長度預期值為第一引數，先依公開格式拒絕長度錯誤的輸入。此常數時間比較的目的在於避免依首個相異位元組的位置提前返回，不保證整條驗證流程耗時固定。[MessageDigest API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/MessageDigest.html#isEqual(byte%5B%5D,byte%5B%5D))
 
