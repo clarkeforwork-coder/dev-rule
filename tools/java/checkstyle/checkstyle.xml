@@ -16,6 +16,11 @@
       <property name="maximum" value="0"/>
     </module>
   <module name="TreeWalker">
+    <module name="AvoidStarImport">
+      <property name="id" value="JV-FM-002"/>
+      <property name="severity" value="error"/>
+      <message key="import.avoidStar" value="[JV-FM-002] 明列使用的 import → rules/stacks/java/common/formatting.md#java-format-imports"/>
+    </module>
     <!-- JV-TG-001：verified；純文字規則，format="(^|[\s(,])var\s+[A-Za-z_$][\w$]*\s*(=|:|\)|,)"，ignoreComments=true；同時抓區域變數 var 與 Lambda 的 (var x)；字串常值內出現同樣文字會誤報（罕見）；PMD 版較準確；若 pre-commit 只跑一個工具，二選一即可；；實證版本：17、11、8；設定：(id=NoVar)。 -->
     <module name="RegexpSinglelineJava">
       <property name="id" value="JV-TG-001"/>

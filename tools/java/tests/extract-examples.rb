@@ -44,7 +44,8 @@ module JavaExamples
         dir = File.join(File.expand_path(destination), File.basename(file, '.md'), anchor)
         FileUtils.mkdir_p(dir)
         path = File.join(dir, "#{kind}-#{counters[[anchor, kind, version]]}-java#{version}.java")
-        File.write(path, IMPORTS + lines[(start + 1)...ending].join("\n") + "\n")
+        prefix = File.basename(file) == 'formatting.md' ? '' : IMPORTS
+        File.write(path, prefix + lines[(start + 1)...ending].join("\n") + "\n")
         manifest << { 'file' => file.delete_prefix(ROOT + '/'), 'anchor' => anchor,
                       'kind' => kind, 'version' => version, 'path' => path, 'line' => start + 2 }
       end

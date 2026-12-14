@@ -185,3 +185,9 @@ tasks.withType<Test>().configureEach {
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 tasks.named("check") { dependsOn(dependencyCheck, bytecodeCheck) }
+
+val devRuleFormat = tasks.register<Exec>("devRuleFormat") {
+    workingDir(projectDir)
+    commandLine("bash", devRuleRoot.resolve("tools/java/format/run.sh"), "check")
+}
+tasks.named("check") { dependsOn(devRuleFormat) }

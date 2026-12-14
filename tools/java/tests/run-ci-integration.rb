@@ -78,7 +78,7 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
   # 不提供 vendored 副本，確認兩種建置工具確實使用明確傳入的中立根目錄。
   src = "#{dir}/src/main/java/com/example/internal"
   FileUtils.mkdir_p(src)
-  good = "package com.example.internal;\nfinal class Hidden {}\n"
+  good = "package com.example.internal;\n\nfinal class Hidden {}\n"
   File.write("#{src}/Hidden.java", good)
   FileUtils.mkdir_p("#{dir}/src/test/java/com/example")
   File.write("#{dir}/src/test/java/com/example/RulesTemplateTest.java", <<~JAVA)
@@ -97,6 +97,8 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
     }
   JAVA
   test_file = "#{dir}/src/test/java/com/example/RulesTemplateTest.java"
+  formatter = ['bash', "#{ROOT}/tools/java/format/run.sh"]
+  run(dir, '格式化架構測試樣本', formatter + ['apply'])
   test_source = File.read(test_file)
   File.write("#{dir}/gradlew", "#!/bin/sh\nexec #{Shellwords.escape(gradle)} \"$@\"\n")
   File.chmod(0755, "#{dir}/gradlew")
@@ -117,6 +119,9 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
     compile = tool == 'maven' ? %w[clean test-compile] : %w[clean testClasses]
     trace = "#{OUT}/#{tool}-helper-compiles.txt"
     FileUtils.rm_f(trace)
+    File.write("#{src}/Hidden.java", good.sub('class Hidden', 'class   Hidden'))
+    run(dir, "#{tool}-format-gate", cmd + full, expected: 1, id: 'JV-FM-001')
+    File.write("#{src}/Hidden.java", good)
     run(dir, "#{tool}-good", ['env', "DEV_RULE_HELPER_TRACE=#{trace}", *cmd, *full])
     count = File.readlines(trace).count { |line| line.start_with?('PolicyCompiler ') }
     raise "PolicyCompiler 編譯次數 #{count} 不等於 1" unless count == 1
@@ -180,6 +185,7 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
       raise '缺少 JUnit 4 選擇訊息' unless output.include?('JUnit 4 專案設 -Ddev-rule.test-framework=junit4') && output.include?('.mvn/maven.config') && output.include?('org.junit.vintage:junit-vintage-engine')
       puts 'PASS maven-junit4-no-flag 訊息正確'
     end
+    run(dir, "#{tool}-format-junit4", formatter + ['apply'])
     run(dir, "#{tool}-junit4-good", junit4_cmd + full)
 
     ordinary_report = tool == 'maven' ? 'target/surefire-reports/TEST-com.example.OrdinaryTest.xml' : 'build/test-results/test/TEST-com.example.OrdinaryTest.xml'
@@ -329,6 +335,7 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
     end
     # 先產生完整報告，再建立既有違規基準；新增同型違規仍須被擋。
     File.write("#{src}/Hidden.java", "package com.example.internal;\nfinal class Hidden { java.util.List<?> existing() { return java.util.Collections.emptyList(); } }\n")
+    run(dir, "#{tool}-format-baseline", formatter + ['apply'])
     report_tasks = tool == 'maven' ? %w[checkstyle:checkstyle pmd:pmd] : %w[-PdevRuleBaseline=on checkstyleMain checkstyleTest pmdMain pmdTest]
     run(dir, "#{tool}-baseline-reports", cmd + report_tasks)
     reports = tool == 'maven' ? %w[--pmd target/pmd.xml --checkstyle target/checkstyle-result.xml] : %w[--pmd build/reports/pmd/main.xml --pmd build/reports/pmd/test.xml --checkstyle build/reports/checkstyle/main.xml --checkstyle build/reports/checkstyle/test.xml]
@@ -355,10 +362,12 @@ Dir.mktmpdir('java-ci-integration-') do |dir|
       run(dir, 'gradle-workflow-release-too-new', ['env', "JAVA_VERSION=#{major}", 'BUILD_TOOL=gradle', 'sh', "#{ROOT}/tools/java/ci/github/run.sh"], expected: 2, message: 'java-version 須 ≥ devRuleRelease')
       File.write("#{dir}/gradle.properties", properties)
       File.write("#{src}/Hidden.java", "package com.example.internal;\nfinal class Hidden { java.util.List<?> existing() { return java.util.Collections.emptyList(); } }\n")
+      run(dir, "#{tool}-format-baseline", formatter + ['apply'])
     end
     run(dir, "#{tool}-workflow-runner", ['env', "MVN_BIN=#{mvn}", "PATH=#{File.dirname(mvn)}:#{ENV.fetch('PATH')}",
       "JAVA_VERSION=#{major}", "BUILD_TOOL=#{tool}", 'sh', "#{ROOT}/tools/java/ci/github/run.sh"])
     File.open("#{src}/Hidden.java", 'a') { |file| file.puts('final class Added { java.util.List<?> added() { return java.util.Collections.emptyList(); } }') }
+    run(dir, "#{tool}-format-baseline-new", formatter + ['apply'])
     run(dir, "#{tool}-workflow-runner-new", ['env', "MVN_BIN=#{mvn}", "JAVA_VERSION=#{major}", "BUILD_TOOL=#{tool}", 'sh', "#{ROOT}/tools/java/ci/github/run.sh"], expected: 1, id: 'JV-TG-026')
     raise '新增違規未寫入 summary' unless File.read("#{dir}/java-rules-reports/summary.md").include?('[JV-')
     run(dir, "#{tool}-baseline-new-reports", cmd + report_tasks)

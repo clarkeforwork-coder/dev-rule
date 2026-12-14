@@ -6,22 +6,22 @@
 
 | 項目 | 數量 |
 | --- | --- |
-| 文件數 | 18 |
-| 小節數 | 166 |
-| 映射筆數 | 331 |
-| status：verified（筆） | 78 |
+| 文件數 | 19 |
+| 小節數 | 170 |
+| 映射筆數 | 336 |
+| status：verified（筆） | 81 |
 | status：partial（筆） | 55 |
 | status：candidate（筆） | 35 |
-| status：manual（筆） | 163 |
-| tier：pre-commit（筆） | 111 |
+| status：manual（筆） | 165 |
+| tier：pre-commit（筆） | 112 |
 | tier：ci-compile（筆） | 28 |
 | tier：ci-bytecode（筆） | 16 |
 | tier：ci-arch（筆） | 3 |
-| tier：ci-build（筆） | 10 |
+| tier：ci-build（筆） | 12 |
 | tier：test（筆） | 38 |
-| tier：manual（筆） | 125 |
+| tier：manual（筆） | 127 |
 | tool：pmd（筆） | 75 |
-| tool：checkstyle（筆） | 36 |
+| tool：checkstyle（筆） | 37 |
 | tool：javac（筆） | 12 |
 | tool：errorprone（筆） | 16 |
 | tool：spotbugs（筆） | 16 |
@@ -29,11 +29,12 @@
 | tool：jdeps（筆） | 3 |
 | tool：jdeprscan（筆） | 1 |
 | tool：maven-enforcer（筆） | 4 |
+| tool：google-java-format（筆） | 2 |
 | tool：gradle（筆） | 2 |
-| tool：none（筆） | 163 |
-| 本庫 PMD／Checkstyle／CI 工具 verified 小節數 | 48 |
+| tool：none（筆） | 165 |
+| 本庫 PMD／Checkstyle／CI 工具 verified 小節數 | 50 |
 | CI 層未 verified（映射筆數；不計涵蓋率） | 41 |
-| 涵蓋率（verified 小節／全部小節） | 48／166 = 28.92% |
+| 涵蓋率（verified 小節／全部小節） | 50／170 = 29.41% |
 
 每小節只要有一筆本庫可重跑的 PMD／Checkstyle／CI 工具 verified 即計入分子，同小節多規則不重複計數；status／tier／tool 欄則按映射筆數計算。partial、candidate、manual 均不計分子；verified 不代表整個小節、所有版本或所有合法例外都已自動驗證。
 
@@ -175,6 +176,16 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 有效期與關閉契約 | java-resource-close-contract | error | pre-commit | pmd：custom:ResourceCapturedByAsyncTask（JV-ER-028） | verified | — |
 | 有效期與關閉契約 | java-resource-close-contract | error | manual | none：none（JV-ER-029） | manual | — |
 | 失敗路徑驗收 | java-failure-coverage | error | test | none：none（JV-ER-030） | manual | — |
+
+## formatting.md
+
+| 小節 | 錨點 | 等級 | tier | 工具與規則 | status | CI層候選 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 統一格式輸出 | java-format-output | error | ci-build | google-java-format：--aosp --dry-run --set-exit-if-changed（JV-FM-001） | verified | 否（本庫已重跑） |
+| 明列使用的 import | java-format-imports | error | pre-commit | checkstyle：AvoidStarImport（JV-FM-002） | verified | — |
+| 明列使用的 import | java-format-imports | error | ci-build | google-java-format：--aosp（JV-FM-003） | verified | 否（本庫已重跑） |
+| 排除產生碼與外部原始碼 | java-format-scope | error | manual | none：none（JV-FM-004） | manual | — |
+| 分離排版與行為變更 | java-format-adoption | error | manual | none：none（JV-FM-005） | manual | — |
 
 ## lambda-and-stream.md
 
@@ -1176,3 +1187,5 @@ manual 可與 verified 並存，表示該小節仍有工具無法替代的審查
 | 操作結果與層級對照 | rules/stacks/java/common/logging.md#java-log-levels | error | 依操作結果檢查實際事件層級，並區分技術故障與預期業務拒絕。來源：authored（JV-LG-004）。 |
 | 敏感欄位與日誌注入 | rules/stacks/java/common/logging.md#java-log-safe-fields | error | 追查實際格式化的物件、例外鏈與外部欄位，核對各輸出端的遮罩及控制字元處理。來源：authored（JV-LG-005）。 |
 | 診斷脈絡的安裝與復原 | rules/stacks/java/common/logging.md#java-log-context | error | 審查設定範圍、巢狀覆寫、工作提交與階段註冊，並核對正常及例外離開時的脈絡復原。來源：authored（JV-LG-006）。 |
+| 排除產生碼與外部原始碼 | rules/stacks/java/common/formatting.md#java-format-scope | error | 審查排除目錄的來源與原因，避免混入手寫檔案。 |
+| 分離排版與行為變更 | rules/stacks/java/common/formatting.md#java-format-adoption | error | 審查提交範圍、遷移基準及全量門檻切換時機。 |

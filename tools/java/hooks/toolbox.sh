@@ -34,6 +34,12 @@ fetch() {
     mv -f "${tmp}" "${file}"
 }
 case "${1:-}" in
+    format-path)
+        read -r sha url < "${base}/format/google-java-format.lock"
+        file=${cache}/format/${url##*/}
+        fetch "${file}" "${url}" "${sha}"
+        printf '%s\n' "${file}"
+        ;;
     checkstyle|checkstyle-path)
         mode=${1}
         shift
@@ -67,5 +73,5 @@ case "${1:-}" in
         if [ "${mode}" = pmd ]; then set -- check --use-version "${PMD_LANGUAGE}" "$@"; fi
         exec "${java_bin}" -Dfile.encoding=UTF-8 -cp "${classpath}" net.sourceforge.pmd.cli.PmdCli "$@"
         ;;
-    *) fail '用法：toolbox.sh {pmd|pmd-cli|checkstyle|checkstyle-path} [工具參數…]' ;;
+    *) fail '用法：toolbox.sh {pmd|pmd-cli|checkstyle|checkstyle-path|format-path} [工具參數…]' ;;
 esac

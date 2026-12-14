@@ -119,3 +119,5 @@ Checkstyle 遵循 `severity`；PMD priority 1／2 阻擋，3／4／5 為 warn（
 工具介面參考：[Checkstyle CLI](https://checkstyle.org/cmdline.html)、[PMD CLI](https://pmd.github.io/pmd/pmd_userdocs_cli_reference.html)、[PMD Maven 接入](https://pmd.github.io/pmd/pmd_userdocs_tools_maven.html)、[Gradle PMD](https://docs.gradle.org/8.14.3/userguide/pmd_plugin.html)。
 
 失敗回歸：`/bin/bash tools/java/tests/run-hook-failure.sh` 在 UTF-8 語系下驗證離線 PMD jar 竄改、缺少與 Java 21 語法解析錯誤均以 2 阻擋。`run-all.sh` 已包含此測試。
+
+格式規範的萬用字元 import 由 Checkstyle 依 staged 行定位。google-java-format 的整檔差異僅回報檔名，局部格式化也可能跨越修改行及重排 import；hook 保留既有行級門檻，整檔排版交由 [CI 與本機格式入口](../format/README.md)。

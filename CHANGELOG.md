@@ -20,6 +20,8 @@
 
 ### 新增
 
+- Java 新增程式碼格式主題，以 google-java-format 1.29.0 AOSP 統一 IDE、本機與 CI 排版；Maven verify、Gradle check 共用 SHA-256 校驗入口，提供變更檔模式，格式工具獨立使用 JDK 21。
+
 - 新增 [Java 日誌](rules/stacks/java/common/logging.md)，明訂日誌入口、訊息求值、例外堆疊與層級對照，以及敏感欄位和跨執行緒診斷脈絡的處理。
 
 - 新增 [Java 安全敏感 API](rules/stacks/java/common/security-sensitive-apis.md)，涵蓋反序列化、XML、JDBC、外部程序、檔案、正規表示式、亂數、機密與密碼學，並列出九項人工審查映射。

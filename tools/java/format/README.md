@@ -1,0 +1,46 @@
+# Java 格式檢查
+
+在模組根目錄以同一入口執行檢查與修正。Maven 的 `exec-maven-plugin` 在 `verify` 呼叫此腳本，Gradle 以內建 `Exec` 工作 `devRuleFormat` 接到 `check`。兩者沿用已有的執行機制，共享 JAR 指紋、選檔及命令列選項。
+
+```sh
+export DEV_RULE_FORMAT_JAVA_HOME=/path/to/jdk-21
+bash vendor/dev-rule/tools/java/format/run.sh check
+bash vendor/dev-rule/tools/java/format/run.sh apply
+```
+
+## 工具版本與執行環境
+
+固定 google-java-format 1.29.0，使用 `--aosp`。上游自此版將最低執行環境調為 JDK 21，仍可處理較早版本的 Java 語法。本庫固定以 JDK 21 的 javac 解析 Java 8 至 21 的正式語法，包含 lambda、區域變數型別推斷、record、密封類別及模式比對 switch。解析器使用執行 JDK 的文法，沒有 `--release 8` 模式。Java 8 合法、後來被保留的識別字（例如以 `_` 命名欄位、以 `record` 命名型別）實測會報解析錯誤；遷移時須先依專案相容性要求處理這些名稱。預覽語法另行評估。格式檢查不解析專案 classpath，也不驗證目標 API，專案仍須使用自己的編譯 JDK 與 release。四組 CI 都設定獨立的格式 JDK；本機優先使用 `DEV_RULE_FORMAT_JAVA_HOME`，其次為 `JAVA_HOME`、PATH。缺少 JDK 21 會阻擋建置。[官方版本說明](https://github.com/google/google-java-format/releases/tag/v1.29.0)
+
+JDK 16 起封裝 javac 內部 API。官方 all-deps JAR 的 manifest 已宣告所需 exports，使用本入口的 `java -jar` 無須額外旗標或 `--add-opens`。若以 classpath／IDE 嵌入同版工具，須向啟動工具的 JVM 提供下列六項。IDE 選 AOSP 並關閉另行排序或合併 import 的動作。[官方接入說明](https://github.com/google/google-java-format/blob/v1.29.0/README.md)
+
+```text
+--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
+--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
+```
+
+本入口使用 Bash 3.2+、curl、SHA-256 工具及 find／xargs。首次自 Maven Central 下載 all-deps JAR，每次使用前依[版本鎖檔](google-java-format.lock)校驗，快取於 `${XDG_CACHE_HOME:-$HOME/.cache}/dev-rule/java/format`。預先填好快取後可設 `DEV_RULE_OFFLINE=1`；快取缺件或校驗失敗即阻擋。
+
+## 範圍與漸進導入
+
+預設掃描目前模組 `src/<source set>/java/` 底下全部 Java 檔（含測試與未追蹤檔）。自訂來源目錄需先納入選檔與測試。慣用的 `target/generated-sources`、`build/generated`、`vendor/` 位於掃描範圍外。若產生碼或上游碼在來源樹內，將實際目錄逐行寫入模組根目錄的 `.dev-rule-format-excludes`。使用相對目錄、不加尾斜線、不用 glob，以註解記錄原因，例如：
+
+```text
+# 產生器依訂單 schema 重建此目錄
+src/main/java/com/example/generated/orders
+```
+
+漸進模式透過 `DEV_RULE_FORMAT_BASE` 指定合併基準 commit，兩種建置與本機 apply 皆採相同設定。下列指令須在已取得目標分支歷史的 checkout 執行：
+
+```sh
+base=$(git merge-base HEAD origin/main) || exit 1
+DEV_RULE_FORMAT_BASE="$base" bash vendor/dev-rule/tools/java/format/run.sh check
+```
+
+工具比較指定 commit 與目前工作目錄，包含已提交、staged、未 staged 與未忽略的新檔，檢查每個變更檔的完整內容；刪除檔略過，無效基準報錯。移除變數即恢復全量。共用 GitHub workflow 可傳 `format-base` 指定基準 SHA。其他分析器沿用各自門檻；既有萬用字元 import 可依既有 Checkstyle 基準流程漸進清理。
+
+`apply` 會重排與清理明列 import。萬用字元須依實際使用的型別或成員改成明列，另由 Checkstyle 阻擋。hook 對 staged import 可定位到精確行；格式器整檔診斷只列檔名，局部格式化也可能調整相鄰行、重排 import，故排版差異在 CI 判定。

@@ -312,6 +312,7 @@ Java 版本變更須評估參與編譯、測試、分析及產物處理的工具
 | naming-packages-docs.md | [補足契約資訊](naming-packages-docs.md#java-javadoc-contract) | 8、11、21 | 舊版以嚴格解碼實作整檔讀取，新版以 readString 與 snippet 保留契約說明。 |
 | naming-packages-docs.md | [重新命名與搬移的影響](naming-packages-docs.md#java-rename-impact) | 11、17、21 | 搬移時核對模組與服務配置，遷移 yield 呼叫仍維持名稱相容性。 |
 | naming-packages-docs.md | [形式與語意分別驗收](naming-packages-docs.md#java-document-verification) | 8、11、17、21 | code 與 snippet 的文件產生結果不等同範例的編譯與語意驗證。 |
+| formatting.md | [統一格式輸出](formatting.md#java-format-output) | 8、11、17、21 | 各版專案皆以 JDK 21 執行格式工具。 |
 | logging.md | [單一門面與類別 Logger](logging.md#java-logger-declaration) | 8 | Java 8 使用 JUL；System.Logger 自 Java 9 提供。 |
 | logging.md | [佔位符與延遲求值](logging.md#java-log-arguments) | 8 | OpenJDK 8u 的 JUL 僅在模板含指定索引前綴時才呼叫 MessageFormat。 |
 | logging.md | [記錄例外與保留堆疊](logging.md#java-log-throwable) | 8 | 使用 JUL 同時記錄操作識別碼與堆疊，例外在訊息 Supplier 之前。 |

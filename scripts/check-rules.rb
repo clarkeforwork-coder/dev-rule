@@ -230,7 +230,7 @@ class RulesCheck
     end
     counts = paragraphs.values.flatten(1).each_with_object(Hash.new(0)) { |(text, _), counts| counts[text] += 1 }
     canonical = counts.keys.max_by { |text| counts[text] }
-    report('rules/stacks/java/common', 0, 'template', "預期 18 份 Java 主題文件，實際 #{@java.size} 份") unless @java.size == 18
+    report('rules/stacks/java/common', 0, 'template', "預期 19 份 Java 主題文件，實際 #{@java.size} 份") unless @java.size == 19
     paragraphs.each do |file, matches|
       if matches.size != 1
         report(file, matches.first&.last || 0, 'template', "Java 驗收樣板段落須恰有一份，目前 #{matches.size} 份")
@@ -431,7 +431,8 @@ class RulesCheck
         Dir.mktmpdir('rules-example-') do |dir|
           name = code[/public\s+(?:(?:final|abstract|sealed|non-sealed)\s+)*(?:class|record|interface|enum)\s+(\w+)/, 1] || 'Snippet'
           src = File.join(dir, "#{name}.java")
-          File.write(src, IMPORTS + code + "\n")
+          prefix = File.basename(file) == 'formatting.md' ? '' : IMPORTS
+          File.write(src, prefix + code + "\n")
           output, result = Open3.capture2e('javac', '--release', release, '-encoding', 'UTF-8', '-proc:none', '-Xlint:none', '-Xlint:-options', '-d', dir, src)
           unless result.success?
             diagnostic = output.gsub(dir + '/', '').lines.first(6).map(&:strip).join(' | ')
