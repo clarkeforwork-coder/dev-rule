@@ -1,6 +1,6 @@
 # Java Checkstyle 設定與驗證
 
-此設定對應 rule-map 的 36 筆 Checkstyle 映射：正式 `checkstyle.xml` 含 22 個檢查實例（17 verified、5 partial），`candidates.xml` 保留 14 個 candidate 實例供評估，不接入預設提交阻擋。相同模組可對應不同 ID；合計 28 種模組名稱（不含 Checker、TreeWalker、SuppressionFilter）。候選包括不宜直接啟用的 DesignForExtension；候選成功載入不等於正反例已驗證。兩份設定皆供 10.26.1 與 9.3 共用，並非依版本分叉。
+此設定對應 rule-map 的 37 筆 Checkstyle 映射：正式 `checkstyle.xml` 含 23 個檢查實例（18 verified、5 partial），`candidates.xml` 保留 14 個 candidate 實例供評估，不接入預設提交阻擋。相同模組可對應不同 ID；合計 29 種模組名稱（不含 Checker、TreeWalker、SuppressionFilter）。候選包括不宜直接啟用的 DesignForExtension；候選成功載入不等於正反例已驗證。兩份設定皆供 10.26.1 與 9.3 共用，並非依版本分叉。
 
 每個實例以映射 ID 識別、以原 level 設定 severity（warn 對應 warning），診斷以前綴 `[JV-XX-NNN] 條文標題 → 規範路徑#錨點` 呈現。Regexp 使用 `message` 屬性；內建模組不提供通用 `message` 屬性，改用 Checkstyle 的 `<message key="..." value="..."/>` 覆寫診斷。XML 的 source 會是指定的 ID；測試先核對 ID 與模組名稱，再用 source 與訊息前綴確認命中。
 

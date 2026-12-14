@@ -6120,3 +6120,63 @@
   note: 審查設定範圍、巢狀覆寫、工作提交與階段註冊，並核對正常及例外離開時的脈絡復原。來源：authored（JV-LG-006）。
   source:
   - authored
+- id: JV-FM-001
+  rule: rules/stacks/java/common/formatting.md#java-format-output
+  title: 統一格式輸出
+  level: error
+  tier: ci-build
+  tool: google-java-format
+  check: "--aosp --dry-run"
+  versions: [8, 11, 17, 21]
+  status: verified
+  false_positive_risk: low
+  note: 規範正反例經格式入口檢查；審查討論及必要工作設定仍由專案維護。
+  source: [authored]
+- id: JV-FM-002
+  rule: rules/stacks/java/common/formatting.md#java-format-imports
+  title: 明列使用的 import
+  level: error
+  tier: pre-commit
+  tool: checkstyle
+  check: "AvoidStarImport"
+  versions: [8, 11, 17, 21]
+  status: verified
+  false_positive_risk: low
+  note: 一般與靜態萬用字元由 Checkstyle 阻擋。
+  source: [authored]
+- id: JV-FM-003
+  rule: rules/stacks/java/common/formatting.md#java-format-imports
+  title: 明列使用的 import
+  level: error
+  tier: ci-build
+  tool: google-java-format
+  check: "--aosp"
+  versions: [8, 11, 17, 21]
+  status: verified
+  false_positive_risk: low
+  note: 規範違反範例的 Clock 未使用；另測試移除明列 import 及排序。
+  source: [authored]
+- id: JV-FM-004
+  rule: rules/stacks/java/common/formatting.md#java-format-scope
+  title: 排除產生碼與外部原始碼
+  level: error
+  tier: manual
+  tool: none
+  check: "none"
+  versions: [8, 11, 17, 21]
+  status: manual
+  false_positive_risk: low
+  note: 審查排除目錄的來源與原因，避免混入手寫檔案。
+  source: [authored]
+- id: JV-FM-005
+  rule: rules/stacks/java/common/formatting.md#java-format-adoption
+  title: 分離排版與行為變更
+  level: error
+  tier: manual
+  tool: none
+  check: "none"
+  versions: [8, 11, 17, 21]
+  status: manual
+  false_positive_risk: low
+  note: 審查提交範圍、遷移基準及全量門檻切換時機。
+  source: [authored]

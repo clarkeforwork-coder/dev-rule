@@ -3,16 +3,11 @@
 require 'json'
 require 'fileutils'
 require 'tmpdir'
+require_relative '../../../scripts/java-example-imports'
 
 # 與 scripts/check-rules.rb 的 examples 使用相同標記、基線與 import。
 module JavaExamples
   ROOT = File.expand_path('../../..', __dir__)
-  IMPORTS = <<~JAVA
-    import java.util.*; import java.util.concurrent.*; import java.util.concurrent.atomic.*;
-    import java.util.concurrent.locks.*; import java.util.function.*; import java.util.stream.*;
-    import java.time.*; import java.time.format.*; import java.math.*; import java.io.*;
-    import java.nio.file.*; import java.nio.charset.*; import java.util.regex.*; import java.text.*;
-  JAVA
   MARKER = /^\*\*(違反|符合)(?:（Java (8|11|17|21)）)?\*\*$/
 
   def self.extract(destination)
@@ -44,7 +39,8 @@ module JavaExamples
         dir = File.join(File.expand_path(destination), File.basename(file, '.md'), anchor)
         FileUtils.mkdir_p(dir)
         path = File.join(dir, "#{kind}-#{counters[[anchor, kind, version]]}-java#{version}.java")
-        File.write(path, IMPORTS + lines[(start + 1)...ending].join("\n") + "\n")
+        prefix = JavaExampleImports.for_file(file)
+        File.write(path, prefix + lines[(start + 1)...ending].join("\n") + "\n")
         manifest << { 'file' => file.delete_prefix(ROOT + '/'), 'anchor' => anchor,
                       'kind' => kind, 'version' => version, 'path' => path, 'line' => start + 2 }
       end

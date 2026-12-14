@@ -41,4 +41,16 @@ git commit -qm '變更註解'
 printf '# 文件\n' > README.md
 git add README.md
 run '只有非 Java 檔' 0
+cat > Imports.java <<'JAVA'
+import static java.util.Collections.*;
+class Imports {
+    java.util.List<String> labels() { return emptyList(); }
+}
+JAVA
+git add Imports.java
+sed -i.bak 's/Collections\.\*/Collections.emptyList/' Imports.java
+run '工作目錄已明列但 staged 仍含萬用字元' 1
+git add Imports.java
+run 'staged 明列靜態 import' 0
+
 printf '\n正式設定 hook 案例全部通過。\n'

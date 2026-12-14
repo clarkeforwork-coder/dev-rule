@@ -6,9 +6,11 @@ JUnit 5 為預設；JUnit 4 僅供既有專案過渡（legacy）。
 
 ## 三層接入
 
-先把已審查 commit 固定在 `vendor/dev-rule`；升級規範與工具時一併檢視 CHANGELOG、映射及基準差異。消費端 CI 使用 JDK、Maven／Gradle、git、curl 與 POSIX shell，不需要 Ruby／Python；hook 另需要 Bash 3.2+、SHA-256 工具。Ruby 僅供本庫的產生器與測試。
+先把已審查 commit 固定在 `vendor/dev-rule`；升級規範與工具時一併檢視 CHANGELOG、映射及基準差異。消費端 CI 需要專案建置 JDK、格式工具用 JDK 21、Maven／Gradle、git、curl、POSIX shell、Bash 3.2+ 與 SHA-256 工具，不需要 Ruby／Python。Ruby 僅供本庫的產生器與測試。
 
 ### IDE
+
+格式使用與 CI 相同版本的 google-java-format，選取 AOSP；無相符外掛時使用[本機格式入口](format/README.md)。
 
 在支援自訂規則的 IDE PMD／Checkstyle 外掛，分別載入 `pmd/ruleset.xml` 與 `checkstyle/checkstyle.xml`，設定 `checkstyle.suppressions.file` 為 `checkstyle/suppressions.xml` 絕對路徑，並對齊下表版本。IDE 無法提供完整 classpath 或不支援指定版本時，以建置結果為準；不要載入 candidates。Error Prone 隨正式建置編譯，SpotBugs 與 ArchUnit 隨 CI 執行。
 
@@ -32,6 +34,8 @@ repos:
 hook 讀取 index 快照，只阻擋 HEAD／index diff 的新增或修改行 error；warning 不擋，沒有 Java 變更就不啟動 JVM。`DEV_RULE_FULL_FILE=1` 檢查 staged 整檔。框架 `--all-files` 仍採 staged 語意；工具、解析、下載校驗失敗一律拒絕。詳見 [hook 說明](hooks/README.md)。
 
 ### CI：Maven／Gradle
+
+兩種建置皆以 Bash 3.2+ 呼叫格式檢查，可設定 `DEV_RULE_FORMAT_JAVA_HOME` 指向 JDK 21；Gradle 未指定時使用 JDK 21 toolchain。Maven verify 與 Gradle check 預設阻擋整個模組的排版差異；漸進模式與排除目錄見[格式工具](format/README.md)。hook 透過 Checkstyle 阻擋變更行的萬用字元 import。
 
 Maven 合併 [正式 POM 片段](ci/maven/pom-fragment.xml) 的 properties、profiles、build；勿再重複合併舊 github 額外片段。填寫：
 
@@ -99,6 +103,7 @@ jobs:
 
 | 工具 | JDK 8 | JDK 11 | JDK 17 | JDK 21 |
 | --- | --- | --- | --- | --- |
+| google-java-format（另用 JDK 21） | 1.29.0 | 1.29.0 | 1.29.0 | 1.29.0 |
 | PMD | 7.29.0 | 7.29.0 | 7.29.0 | 7.29.0 |
 | Checkstyle | 9.3 | 10.26.1 | 10.26.1 | 10.26.1 |
 | Error Prone | 2.10.0 | 2.10.0 | 2.42.0 | 2.52.0 |
@@ -145,17 +150,18 @@ sh vendor/dev-rule/tools/java/baseline/run.sh rekey \
 
 ## 涵蓋率與驗證
 
-18 份文件、166 個小節、331 筆映射：verified 78、partial 55、candidate 35、manual 163。本庫可重跑的 pre-commit 與 CI 工具 verified 小節合計 **48／166＝28.92%**，同小節不重複計數。CI 共 57 筆，其中 16 筆 verified、41 筆未 verified；manual 包含 test 38 筆與人工審查 125 筆。verified 必須原規範違反被抓、符合不誤報；合成啟動測試不提升涵蓋率，實證平台與限制保留於 note。完整[涵蓋率總表](coverage/coverage.md)由 rule-map 產生。
+19 份文件、170 個小節、336 筆映射：verified 81、partial 55、candidate 35、manual 165。本庫可重跑的 pre-commit 與 CI 工具 verified 小節合計 **50／170＝29.41%**，同小節不重複計數。CI 共 59 筆，其中 18 筆 verified、41 筆未 verified；manual 包含 test 38 筆與人工審查 127 筆。verified 必須原規範違反被抓、符合不誤報；合成啟動測試不提升涵蓋率，實證平台與限制保留於 note。完整[涵蓋率總表](coverage/coverage.md)由 rule-map 產生。
 
 ```sh
 ruby tools/java/pmd/build-rulesets.rb
 ruby tools/java/coverage/build-coverage.rb
+export DEV_RULE_FORMAT_JAVA_HOME=/path/to/jdk21
 JAVA_HOME=/path/to/jdk tools/java/tests/run-all.sh
 JAVA_HOME=/path/to/jdk17 ruby tools/java/tests/run-ci-integration.rb /tmp/java-ci-output
 PATH=/path/to/jdk21/bin:$PATH ruby scripts/check-rules.rb
 ```
 
-測試需要 Ruby（含 REXML）、各版 JDK、Maven／Gradle、curl 與 SHA-256 工具；可用 `MVN_BIN`、`GRADLE_BIN` 指定執行檔，未指定查 PATH；`JAVA8_HOME` 提供額外 JDK 8 基準情境。run-all 共 14 階段：範例抽取、coverage、一致性、PMD、Checkstyle、66 個合成樣本、版本解析、hook、baseline、編譯入口回歸、編譯工具、建置層、Enforcer 回歸、正式片段端到端。CI 矩陣 8／11／17／21 均執行整合並設定 `DEV_RULE_REQUIRE_ALL=1`：任何 SKIP 都視為失敗，僅放行 JDK 8 無 jdeprscan。未設定時，缺少可選工具的 SKIP 會彙總且不算通過。各階段保留結束碼並彙總，任何失敗均非零。驗證輸出放暫存目錄，不入庫。
+測試需要 Ruby（含 REXML）、各版 JDK、Maven／Gradle、curl 與 SHA-256 工具；可用 `MVN_BIN`、`GRADLE_BIN` 指定執行檔，未指定查 PATH；`JAVA8_HOME` 提供額外 JDK 8 基準情境。run-all 共 15 階段：範例抽取、coverage、一致性、PMD、Checkstyle、66 個合成樣本、格式、版本解析、hook、baseline、編譯入口回歸、編譯工具、建置層、Enforcer 回歸、正式片段端到端。CI 矩陣 8／11／17／21 均執行整合並設定 `DEV_RULE_REQUIRE_ALL=1`：任何 SKIP 都視為失敗，僅放行 JDK 8 無 jdeprscan。未設定時，缺少可選工具的 SKIP 會彙總且不算通過。各階段保留結束碼並彙總，任何失敗均非零。驗證輸出放暫存目錄，不入庫。
 
 Maven Enforcer 禁用版本對應 JV-VP-010，Gradle 對應 JV-VP-009；Gradle 尚無 JV-NP-028 boundary 禁用清單。Maven convergence／upper bound 不含 test scope，Gradle 的版本衝突檢查包含 test classpath；已有 SLF4J／JUnit 版本時，須依核准版本對齊，包含 `testPmdAuxClasspath`，範例見 [ArchUnit 說明](archunit/README.md#gradle-版本衝突與編譯行為)。SpotBugs 正式片段使用 default effort 與 Low threshold；目前原範例的 default／max 命中相同，不代表未命中的 partial／candidate 已覆蓋。
 

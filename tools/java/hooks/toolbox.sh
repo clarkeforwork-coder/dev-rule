@@ -11,6 +11,12 @@ if [ "${major}" = 1 ]; then
     version_number=${version_number#1.}
     major=${version_number%%.*}
 fi
+if [ "${1:-}" = format-path ]; then
+    executable=$(command -v "$java_bin")
+    [ "$major" = 21 ] || fail "格式工具固定使用 JDK 21，偵測到 ${version_number}（${executable}）；請設定 DEV_RULE_FORMAT_JAVA_HOME。"
+    modules=$("$java_bin" --list-modules) || fail "無法列出 JDK 模組：$executable"
+    grep -q '^jdk\.compiler@' <<< "$modules" || fail "缺少 jdk.compiler：${executable}，請使用完整 JDK 21。"
+fi
 case "${major}" in 8|11|17|21) ;; *) fail "不支援的 JDK：${version}；請設定 JAVA_HOME 為 JDK 8、11、17 或 21" ;; esac
 # shellcheck source=/dev/null
 . "${base}/profiles/jdk${major}.env"
@@ -34,6 +40,12 @@ fetch() {
     mv -f "${tmp}" "${file}"
 }
 case "${1:-}" in
+    format-path)
+        read -r sha url < "${base}/format/google-java-format.lock"
+        file=${cache}/format/${url##*/}
+        fetch "${file}" "${url}" "${sha}"
+        printf '%s\n' "${file}"
+        ;;
     checkstyle|checkstyle-path)
         mode=${1}
         shift
@@ -67,5 +79,5 @@ case "${1:-}" in
         if [ "${mode}" = pmd ]; then set -- check --use-version "${PMD_LANGUAGE}" "$@"; fi
         exec "${java_bin}" -Dfile.encoding=UTF-8 -cp "${classpath}" net.sourceforge.pmd.cli.PmdCli "$@"
         ;;
-    *) fail '用法：toolbox.sh {pmd|pmd-cli|checkstyle|checkstyle-path} [工具參數…]' ;;
+    *) fail '用法：toolbox.sh {pmd|pmd-cli|checkstyle|checkstyle-path|format-path} [工具參數…]' ;;
 esac

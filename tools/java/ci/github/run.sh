@@ -1,6 +1,7 @@
 #!/bin/sh
 # 正式片段即是本機與 Actions 的共同門檻；消費端不用 Ruby／Python。
 set -eu
+export CI=true
 base=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
 root=$(CDPATH= cd -- "$base/../.." && pwd)
 [ -f "$base/ci/github/validate-inputs.sh" ] || { echo '缺少 workflow 輸入驗證腳本' >&2; exit 2; }

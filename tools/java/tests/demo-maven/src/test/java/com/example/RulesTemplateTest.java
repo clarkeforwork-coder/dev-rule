@@ -2,6 +2,7 @@ package com.example;
 
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+
 import org.junit.jupiter.api.Test;
 
 /** 驗證示範專案實際具備的內部套件邊界。 */
@@ -10,7 +11,8 @@ public final class RulesTemplateTest {
     @Test
     public void architecture() {
         ClassFileImporter importer = new ClassFileImporter();
-        RulesTemplate.INTERNAL.check(importer.withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-            .importPackages("com.example.internal"));
+        RulesTemplate.INTERNAL.check(
+                importer.withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                        .importPackages("com.example.internal"));
     }
 }

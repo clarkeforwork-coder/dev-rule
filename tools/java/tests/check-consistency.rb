@@ -108,7 +108,7 @@ check.call(mapping == expected && mapping.size == properties.size, 'SpotBugs pat
 end
 puts "CI 設定：#{ci_rows.size} 映射，SpotBugs 候選隔離／診斷對照與四版 Error Prone 參數。"
 # 合併完整性：全部工具、profile 鍵、CI build 映射與階段唯一性。
-known = %w[pmd checkstyle javac errorprone spotbugs archunit jdeps jdeprscan maven-enforcer gradle none]
+known = %w[pmd checkstyle javac errorprone spotbugs archunit jdeps jdeprscan maven-enforcer google-java-format gradle none]
 check.call((rows.map { |r| r['tool'] }.uniq - known).empty?, '未知工具')
 Dir.glob(File.join(root, 'tools/java/profiles/jdk*.env')).each do |file|
   keys = File.readlines(file).map { |line| line[/\A([A-Z0-9_]+)=/, 1] }.compact
@@ -118,7 +118,7 @@ Dir.glob(File.join(root, 'tools/java/profiles/jdk*.env')).each do |file|
   end
 end
 sources = {
-  'archunit' => %w[archunit/RulesTemplate.java], 'jdeps' => %w[build/jdeps.sh],
+  'google-java-format' => %w[format/run.sh], 'archunit' => %w[archunit/RulesTemplate.java], 'jdeps' => %w[build/jdeps.sh],
   'jdeprscan' => %w[build/jdeprscan.sh], 'maven-enforcer' => %w[build/maven-enforcer.xml],
   'gradle' => %w[build/gradle-enforcer.gradle.kts]
 }
@@ -151,7 +151,7 @@ normalize_xml = lambda do |node|
 end
 check.call(normalize_xml.call(canonical_enforcer) == normalize_xml.call(fragment_enforcer), '正式片段與 Maven Enforcer 規則不同步')
 check.call(File.read(File.join(demo, 'pom.xml')) == fragment, '示範 POM 與正式片段不同步')
-check.call(File.read(File.join(demo, 'src/test/java/com/example/RulesTemplate.java')) == "package com.example;\n" + File.read(File.join(root, 'tools/java/archunit/RulesTemplate.java')), '示範架構範本不同步')
+check.call(File.read(File.join(demo, 'src/test/java/com/example/RulesTemplate.java')) == "package com.example;\n\n" + File.read(File.join(root, 'tools/java/archunit/RulesTemplate.java')), '示範架構範本不同步')
 demo_job = YAML.load_file(File.join(root, '.github/workflows/rules-check.yml')).fetch('jobs').fetch('java-demo')
 check.call(demo_job['uses'] == './.github/workflows/java-rules.yml' && demo_job.fetch('with') == {
   'build-tool' => 'maven', 'java-version' => '17',
